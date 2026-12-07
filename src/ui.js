@@ -40,13 +40,20 @@ const ACTS={m:[['survey','Survey','this hex'],['vol',null,'hex + ring'],['ctrl',
 function save(){if(WKLY())put(KEY(st.role),st)}
 function seen(){if(S().train)return;const s=get('ia-seen',[]);if(!s.includes(S().id)){s.push(S().id);put('ia-seen',s)}if(s.length===SPECIES.length){const c=car();if(!c.badges.includes('guide')){badge(c,'guide');saveCar(c)}}}
 const placeName=i=>MAP.city[i]?MAP.city[i].n:`Near ${MAP.city[NEARC[i]].n}`;
-function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],removed:[],survived:[],searched:[]};
+const BADGE={survey:'🔍',vol:'🙋',ctrl:'🛡️',sent:'📷',cp:'🚧',dog:'🐕',edna:'🧬',grow:'🌱',hitch:'🚚',hide:'🤫'},AREA={vol:'v',edna:'e',cp:'c'};
+const actWk=()=>st.done?0:locked()&&st.kind!=='match'?st.week-1:st.week;
+function marks(){const B={},A={},R=(st.rec&&st.rec[actWk()])||[];
+ R.forEach(([t,i])=>{(B[i]=B[i]||[]).includes(t)||B[i].push(t);if(AREA[t])[i,...LNB[i]].forEach(j=>{A[j]=A[j]||AREA[t]})});
+ if(st.role==='m'&&!st.done)st.cp.forEach(c=>[c,...LNB[c]].forEach(j=>{A[j]=A[j]||'c'}));return{B,A}}
+const NAMES={survey:'surveyed',vol:'volunteer campaign',ctrl:'treated',sent:'sentinel trap set',cp:'checkpoint set',dog:'detector dog',edna:'eDNA sample',grow:'tried to spread',hitch:'tried to hitch-hike',hide:'lying low'};
+function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],removed:[],survived:[],searched:[]},MK=marks();
  m.setAttribute('viewBox',`0 0 ${VW.toFixed(1)} ${VH.toFixed(1)}`);
- let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='';
+ let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='',bt='';
  for(const i of LANDI){const x=(hx(i)*SC).toFixed(1),y=(hy(i)*SC).toFixed(1),b=MAP.bio[i],cty=MAP.city[i];
   const fill=hab?`color-mix(in oklab,#2d4f3c,#ff4d6d ${Math.round(st.su[i]*100)}%)`:BCOL[b];
   h+=`<g class="hx${st.treated.includes(i)?' prot':''}" data-i="${i}" transform="translate(${x} ${y})"><polygon points="${HEX}" fill="${fill}"/>${hab?'':cty?`<use href="#${cty.cap?'tower':'house'}" transform="scale(.85)"/>`:DECO[b]}</g>`;
   let mk='';const a=st.occ[i],k=st.mark[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
+  if(MK.A[i])mk+=`<polygon points="${HEX}" class="area a-${MK.A[i]}"/>`;
   if(st.sites.includes(i))mk+=`<use href="#site" x="-9" y="-8"/>`;
   if(!inv&&zn&&st.week-zn.w<2&&!st.done)mk+=`<polygon points="${HEX}" class="${zn.p?'zp':'zn'}"/>`;
   if(st.cp.includes(i))mk+='<use href="#cpm" y="11"/>';
@@ -58,11 +65,13 @@ function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],re
   else if(st.done&&a>=0)mk+=`${k==='found'?'':'<circle r="12" class="miss"/>'}<g class="pop"><use href="#alien" y="2"/></g>`;
   else if(k==='found')mk+='<g class="pop"><use href="#alien" y="2"/></g>';
   else if(st.treated.includes(i))mk+='<use href="#shield"/>';
+  else if(st.rmW&&st.rmW[i]!==undefined&&st.week-st.rmW[i]<2&&!st.done)mk+='<use href="#cross"/>';
   else if(sa!==undefined&&st.week-sa<3&&!st.done)mk+=`<use href="#mag" opacity="${[1,.6,.3][st.week-sa]}"/>`;
   if(st.rep.includes(i))mk+='<g class="pop"><use href="#pin" x="8" y="-4"/></g>';
+  if(MK.B[i])bt+=`<g transform="translate(${x} ${y})" pointer-events="none">`+MK.B[i].map((t,n)=>`<g class="bdgm" transform="translate(${(10-n*12).toFixed(0)} 11)"><circle r="6.6"/><text y="2.8" text-anchor="middle">${BADGE[t]}</text></g>`).join('')+'</g>';
   if(i===sel)mk+=`<polygon class="sel" points="${HEX}"/>`;
   if(mk)top+=`<g transform="translate(${x} ${y})" pointer-events="none">${mk}</g>`}
- m.innerHTML=h+RIVERP+LBLS+top;hdr();
+ m.innerHTML=h+RIVERP+LBLS+top+bt;hdr();
  $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
  $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
  const E=evAt(st,st.week),ch=st.dl&&st.dl[st.week];$('evb').classList.toggle('dlp',needDl());$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':needDl()?`<b>Today's dilemma:</b> ${dlAt(st,st.week).t}. Tap to decide.`:`<b>${E.t}</b> · ${E.d}${ch!==undefined&&dlOK(st)?` · <i>You chose: ${dlAt(st,st.week).o[ch].l.toLowerCase()}</i>`:''}`;
@@ -75,11 +84,12 @@ function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],re
 function inspect(){const el=$('insp'),inv=st.role==='i';
  if(sel===null){el.innerHTML=`<h3>${st.done?'Tap a hex to see its story':'Tap a hex to inspect and act'}</h3><div class="keyrow">${inv?
   '<span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Yours</span><span><svg viewBox="-13 -13 26 26"><circle r="11" class="spot"/></svg>Spotted</span><span><svg viewBox="-9 -9 18 18"><use href="#magr"/></svg>Searched by manager</span><span><svg viewBox="-9 -9 18 18"><use href="#cross"/></svg>Removed</span><span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Seen by the public</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span>':
-  '<span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Sighting</span><span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Confirmed</span><span><svg viewBox="-9 -9 18 18"><use href="#mag"/></svg>Searched (fades)</span><span><svg viewBox="-9 -10 18 20"><use href="#shield"/></svg>Treated</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span><span><svg viewBox="-7 -8 14 13"><use href="#sent"/></svg>Sentinel</span><span><svg viewBox="-9 -4 18 8"><use href="#cpm"/></svg>Checkpoint</span>'}</div>`;return}
+  '<span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Sighting</span><span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Confirmed</span><span><svg viewBox="-9 -9 18 18"><use href="#mag"/></svg>Searched (fades)</span><span><svg viewBox="-9 -10 18 20"><use href="#shield"/></svg>Treated</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span><span><svg viewBox="-7 -8 14 13"><use href="#sent"/></svg>Sentinel</span><span><svg viewBox="-9 -4 18 8"><use href="#cpm"/></svg>Checkpoint</span><span><svg viewBox="-9 -9 18 18"><use href="#cross"/></svg>Removed</span>'}<span>🔍🙋🌱 What you did today</span><span><svg viewBox="-12 -12 24 24"><circle r="10" class="area a-v"/></svg>Area covered</span></div>`;return}
  const i=sel,sp=S(),hs=(st.hist[i]||[]).slice(-3),a=st.occ[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
  let status=inv?(a>=0?(st.mark[i]==='found'?'Yours, and the manager knows':'Yours, undetected'):'Not yours yet'):(st.done?(a>=0?'It was here':'Clear'):st.mark[i]==='found'?'Confirmed population':st.rep.includes(i)?'Sighting reported':'Unknown');
  if(!inv&&!st.done&&st.mark[i]!=='found'&&sa!==undefined)status+=st.week===sa?' · searched this turn':` · searched ${st.week-sa} turn${st.week-sa>1?'s':''} ago`;
  if(!inv&&!st.done&&zn&&st.week-zn.w<2)status+=zn.p?' · eDNA positive nearby':' · eDNA negative';
+ const done=(marks().B[i]||[]);if(done.length&&!st.done)status+=` · ${actWk()===st.week?'this turn':'today'}: ${done.map(t=>NAMES[t]).join(', ')}`;
  const site=st.sites.includes(i)?'<p class="sitenote">Protected nature site: it counts triple if the alien holds it at the end.</p>':'';
  const acts=st.done||locked()?'':ACTS[st.role].filter(([t])=>unlocked(t)).map(([t,n,c])=>{const w=canAct(st,i,t),nm=n||(appOf(sp)?appOf(sp).name:'Volunteers'),k=cost(st,t);return`<button class="act${w==='ok'?' hot':''}" data-a="${t}" ${w==='ok'?'':'disabled'}><b>${nm}</b><small>${w==='ok'?k+' · '+c:w}</small></button>`}).join('');
  el.innerHTML=`<h3>${placeName(i)}</h3><div class="meta"><span>${BNAME[MAP.bio[i]]}${MAP.river[i]?' · river':''}${MAP.city[i]?' · city':''}</span><span>Habitat <span class="suit"><i style="width:${Math.round(st.su[i]*100)}%"></i></span> ${Math.round(st.su[i]*100)}%</span><span><b style="color:var(--ink)">${status}</b></span></div>${site}${hs.length?`<ul class="hist">${hs.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="hist">No activity here yet.</p>'}<div class="acts">${acts}</div>`}

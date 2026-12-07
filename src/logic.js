@@ -104,7 +104,7 @@ function act(st,i,t){const why=canAct(st,i,t);if(why!=='ok')return{msg:why?why+'
   note(st,i,pos?'eDNA positive in this area':'eDNA negative in this area');msg=pos?'eDNA positive: it is somewhere in this hex or its neighbours.':'eDNA negative: probably nothing in this hex or its neighbours.';L.push(pos?'🧪':'⬜')}
  else if(t==='vol'){let f=0;[i,...LNB[i]].forEach((j,n)=>{const b=st.occ[j];if(b>=0&&hr(st.seed,'v',st.week,j,k,n)<.5*pd(st,b,j)){st.mark[j]='found';note(st,j,'confirmed by volunteers');f++}});
   st.aware.push({c:i,u:st.week+2});note(st,i,`volunteer campaign, ${f} found`);msg=(f?`Volunteers confirmed ${f} population${f>1?'s':''}.`:'Volunteers saw nothing.')+' Public reports nearby will double for 2 turns.';L.push(f?'🟨':'⬜')}
- else if(t==='ctrl'){st.treated.push(i);if(a>=0&&u<Math.min(.95,sp.ctrl*MD(st,st.week,'ctrl',1))){st.occ[i]=-1;st.mark[i]='';st.removed++;st.bonus++;(st.rmv=st.rmv||[]).push(i);note(st,i,'treated, population removed');msg='Removed! The board gives you +1 effort next turn.';L.push('🟩')}
+ else if(t==='ctrl'){st.treated.push(i);if(a>=0&&u<Math.min(.95,sp.ctrl*MD(st,st.week,'ctrl',1))){st.occ[i]=-1;st.mark[i]='';st.removed++;(st.rmW=st.rmW||{})[i]=st.week;st.bonus++;(st.rmv=st.rmv||[]).push(i);note(st,i,'treated, population removed');msg='Removed! The board gives you +1 effort next turn.';L.push('🟩')}
   else if(a>=0){st.mark[i]='found';note(st,i,'treated, but it survived');msg='It survived treatment.';L.push('🟧')}
   else{note(st,i,'treated, nothing obvious there');msg='Treated. Nothing obvious was there.';L.push('⬜')}}
  else if(t==='sent'){st.sent.push(i);note(st,i,'sentinel trap installed');msg='Sentinel trap installed. It checks this hex at the start of every turn.';L.push('📷')}
