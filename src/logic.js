@@ -106,7 +106,7 @@ function endTurn(st){let ev=null;const left=st.ap;st.undo=[];
  return ev}
 const tg=st=>SPP(st).tgt||[20,35];
 function rating(st){const f=st.imp,b=Math.max(1,st.bimp);const T=tg(st);if(st.kind==='match')return f>=T[0]?'Invader wins':'Manager wins';
- if(st.role==='m')return st.final===0?'Eradicated':f<=b*.25?'Contained':f<=b*.6?'Slowed':'Overrun';
+ const R=SPP(st).mr||[.25,.6];if(st.role==='m')return st.final===0?'Eradicated':f<=b*R[0]?'Contained':f<=b*R[1]?'Slowed':'Overrun';
  return st.final===0?'Wiped out':f>=T[1]?'Unstoppable':f>=T[0]?'Established':'Hanging on'}
 function ghostMoves(st,t){((st.ghost.acts||{})[t]||[]).forEach(([a,i],n)=>{const u=hr(st.seed,'g',t,i,n);
  if(a==='hide'){if(st.occ[i]>=0)st.hide.push(i);return}if(st.occ[i]>=0)return;

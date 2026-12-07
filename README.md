@@ -19,6 +19,9 @@ Once GitHub Pages is enabled, the game is at `https://davehudson67.github.io/inv
 | `src/geo.js` | Hex map of Europe: coastline, biomes, rivers, cities. |
 | `src/head.html`, `src/body.html`, `src/sheet.css.html` | Page markup, styles and SVG art. |
 | `tools/bots.js` | Bot players used to test balance. |
+| `tools/front.js` | Measures each species' simulated range expansion (km a year), to check it against the literature. |
+| `tools/calib.js` | Sets each species' win thresholds from bot runs. |
+| `tools/griis_keys.tsv` | GBIF dataset keys of the European GRIIS country checklists. |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable app and offline support. |
 
 ## Build
@@ -36,6 +39,7 @@ g=open('src/geo.js').read();g=g[g.index('//GEO-START'):g.index('//GEO-END')+9]
 open('/tmp/logic.js','w').write(g+'\n'+s[:s.index('//LOGIC-END')]+'//LOGIC-END\n')
 EOF
 cat /tmp/logic.js tools/bots.js > /tmp/bots_run.js && node /tmp/bots_run.js 60
+cat /tmp/logic.js tools/front.js > /tmp/front.js && node /tmp/front.js 200
 ```
 
 ## Status
@@ -45,3 +49,7 @@ cat /tmp/logic.js tools/bots.js > /tmp/bots_run.js && node /tmp/bots_run.js 60
 - Without a connection the weekly game still plays; shared features switch off.
 - Species parameters are being checked against published studies (see the OneSTOP evidence document).
 - PlantAlert and flatworm app links are placeholders pointing to the OneSTOP site.
+
+## Science behind the numbers
+
+Species values follow the evidence document (spread speed, jumps, detection, control, biome suitability). Turn length is set so the simulated range expansion matches the measured speed: fast spreaders (hornet, tiger mosquito, harlequin, Obama flatworm) run at half a year per turn. Ragweed, knotweed and the New Zealand flatworm have no published speed, so their turn lengths are design choices. Where control rarely works in reality (harlequin, Obama and New Zealand flatworms, raccoon, tiger mosquito), the manager's win thresholds (`mr`) are calibrated per species with the bots, so the science stays honest and the game stays winnable. Each field-guide card shows the sources and a confidence rating, plus the European countries whose GRIIS checklist lists the species (GBIF, December 2026).
