@@ -65,7 +65,7 @@ function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],re
  m.innerHTML=h+RIVERP+LBLS+top;hdr();
  $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
  $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
- const E=evAt(st,st.week);$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':`<b>${E.t}</b> · ${E.d}`;
+ const E=evAt(st,st.week),ch=st.dl&&st.dl[st.week];$('evb').classList.toggle('dlp',needDl());$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':needDl()?`<b>Today's dilemma:</b> ${dlAt(st,st.week).t}. Tap to decide.`:`<b>${E.t}</b> · ${E.d}${ch!==undefined&&dlOK(st)?` · <i>You chose: ${dlAt(st,st.week).o[ch].l.toLowerCase()}</i>`:''}`;
  $('wk').textContent=st.done?'Game over':`${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · ${span(st.week)}`;
  const eff=st.done||locked()?0:st.ap;$('effn').textContent=`${eff} ${inv?'growth':'effort'}`;
  $('pips').style.width=Math.min(100,100*eff/(inv?8:MEFF+5))+'%';
@@ -98,16 +98,35 @@ $('insp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  if(locked()){say(st.kind==='match'?'Waiting for your opponent to move.':`Today's turn is played. Come back tomorrow.`);return}
  const r=act(st,sel,b.dataset.a);if(r&&r.msg)say(r.msg);if(r&&r.ok){tut(0);tut(1)}save();draw()});
 $('bUndo').addEventListener('click',()=>{if(undo(st)){say('Undone.');save();draw()}});
-$('evb').addEventListener('click',()=>{const E=evAt(st,st.week);open(`<h2>${E.t}</h2><p>${E.d}</p><p class="fine">Every player gets the same events on the same day. They are drawn from: ${EVENTS.map(e=>e.t.toLowerCase()).join(', ')}.</p><div class="row"><button class="btn p" data-close>OK</button></div>`)});
+$('evb').addEventListener('click',()=>{if(needDl()){dilemma();return}const E=evAt(st,st.week);open(`<h2>${E.t}</h2><p>${E.d}</p><p class="fine">Every player gets the same events on the same day. They are drawn from: ${EVENTS.map(e=>e.t.toLowerCase()).join(', ')}.</p><div class="row"><button class="btn p" data-close>OK</button></div>`)});
 $('bHab').addEventListener('click',()=>{hab=!hab;draw()});
 $('bZoom').addEventListener('click',()=>{zoom=!zoom;draw();focus()});
 $('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
 $('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
+ if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null});st.tt=0;
  const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
  if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${ylab(yr(TURNS)+S().ypt)}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
  newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
  if(st.role==='i'&&ev)say(head+`The manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}. You have ${st.ap} growth.`)
- else say(head+`${st.rep.length} sighting report${st.rep.length===1?'':'s'}${ev&&ev.length?`, and a sentinel trap caught it in ${ev.map(placeName).join(', ')}`:''}. You have ${st.ap} effort.`)});
+ else say(head+`${st.rep.length} sighting report${st.rep.length===1?'':'s'}${ev&&ev.length?`, and a sentinel trap caught it in ${ev.map(placeName).join(', ')}`:''}. You have ${st.ap} effort.`);
+ if(WKLY()&&locked())setTimeout(()=>dayCard(t0,ev),900);else if(needDl())setTimeout(dilemma,900)});
+const needDl=()=>!!st&&dlOK(st)&&!!st.rel&&!st.done&&!locked()&&!(st.dl&&st.dl[st.week]!==undefined);
+function dilemma(){const D=dlAt(st,st.week),f=t=>t.replace('{sp}',S().name.toLowerCase());
+ open(`<p style="color:var(--mut);margin:0">${st.role==='m'?'Manager':'Invader'} · ${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · today's dilemma</p><h2>${D.t}</h2><p>${f(D.d)}</p>
+ <div class="dlo">${D.o.map((o,k)=>`<button class="btn" data-do="dl${k}"><b>${o.l}</b><span>${o.x}</span></button>`).join('')}</div>
+ <p class="fine">Every player faces the same dilemma today. You can decide later, but before you end the turn.</p>`)}
+const PACE=['Losing ground','Level with it','Slowing it','Ahead of it','Well ahead'];
+function pace(t){if(!st.bc||!st.bc[t-1])return null;const r=count(st)/Math.max(1,st.bc[t-1]);return r<=.3?4:r<=.55?3:r<=.8?2:r<=1?1:0}
+function dayText(t){const sp=S(),L=st.log[t-1]||[],p=pace(t),u=location.protocol==='https:'?'\n'+location.origin+location.pathname:'';
+ return`Invasive Aliens · Week #${st.day} · ${DAYS[t-1]} · ${st.role==='m'?'Manager':'Invader'}\n${sp.name}\n${L.join('')||'💤'}\n`+(st.role==='m'?(p===null?'':`${'🟢'.repeat(p+1)}${'⚪'.repeat(4-p)} ${PACE[p]}`):`${count(st)} hexes held`)+u}
+function dayCard(t,ev){const L=st.log[t-1]||[],n=c=>L.filter(x=>x===c).length,p=pace(t),inv=st.role==='i',ch=st.dl&&st.dl[t];
+ const lines=inv?[`You now hold <b>${count(st)}</b> hexes. Established at ${tg(st)[0]} impact, Unstoppable at ${tg(st)[1]}.`,ev?`Overnight the manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}.`:'']
+  :[`You confirmed <b>${n('🟨')}</b> population${n('🟨')===1?'':'s'} and removed <b>${n('🟩')}</b>.`,p===null?'':`Against the unchecked spread: <b>${PACE[p]}</b> <span class="pace">${'●'.repeat(p+1)}${'○'.repeat(4-p)}</span>`];
+ if(ch!==undefined)lines.push(`Your dilemma: ${dlAt(st,t).o[ch].l.toLowerCase()}.`);
+ open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${DAYS[t-1]} done</h2><div class="dayrow">${L.join('')||'💤'}</div><ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
+ <p class="fine">Tomorrow's turn opens in ${nextIn()}. ${t<TURNS?`${TURNS-t} turn${TURNS-t>1?'s':''} to go.`:''}</p>
+ <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`)}
+let LASTI=0;document.addEventListener('pointerdown',()=>{const n=Date.now();if(st&&!st.done&&!locked()&&LASTI)st.tt=(st.tt||0)+Math.min(60,(n-LASTI)/1000);LASTI=n},true);
 function switchRole(r){if(st&&st.role===r&&WKLY())return;if(unsub){unsub();unsub=null}st=loadWeekly(r);sel=null;catchUp();seen();save();draw();if(st.done)result();else if(!st.rel)release();else daily()}
 function streak(){if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{});if(s.lastDN!==DN){s.streak=s.lastDN===DN-1?(s.streak||0)+1:1;s.best=Math.max(s.best||0,s.streak);s.lastDN=DN;put('ia-stats',s)}
  const c=car(),k=DN+st.role;if(!c.days[k]){c.days[k]=1;addXP(c,10);if(s.streak>=7)badge(c,'streak7');saveCar(c)}}
@@ -151,7 +170,10 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.close
  if(d==='skiptrain'){setNick(($('wnick')||{}).value);put('ia-trained',1);close();switchRole('m')}
  if(d==='practice'||d==='pm'||d==='pi'){if(unsub){unsub();unsub=null}const r=d==='pm'?'m':d==='pi'?'i':st.role;st=newGame(Math.floor(Math.random()*1e9),0,r);st.rel=1;sel=null;seen();close();zoom=true;draw();focus();say('Practice round: all seven turns, no waiting.')}
  if(d==='week'){close();switchRole(st.role)}
- if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
+ if(d==='dl0'||d==='dl1'){const O=choose(st,+d[2]);save();close();draw();say(`${O.l}. ${O.x}`)}
+ if(d==='brief'){close();if(needDl())setTimeout(dilemma,300)}
+ if(d==='copyday'){logE('share',{wk:WEEK,day:1});const t=dayText(+b.dataset.t);navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
+ if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();if(needDl())setTimeout(dilemma,1200);say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
  if(d==='other'){close();switchRole(st.role==='m'?'i':'m')}
  if(d==='board')board();if(d==='guide')guide();if(d==='help')help();if(d==='modes')modes();if(d==='career')career();if(d==='review')review();
  if(d==='len4'||d==='len12'){const c=car();c.len=d==='len4'?4:12;saveCar(c);career()}
@@ -237,7 +259,7 @@ const NA=['Hornet','Beetle','Balsam','Knotweed','Ladybird','Raccoon','Ragweed','
 const randNick=()=>`${NA[Math.floor(Math.random()*NA.length)]} ${NB2[Math.floor(Math.random()*NB2.length)]} ${Math.floor(10+Math.random()*90)}`;
 const auth=()=>({p_id:ME.id,p_secret:ME.secret});
 async function ensureMe(){if(ME)return ME;const n=get('ia-nick',null)||randNick();const r=await rpc('ia_register',{p_nick:n});ME={id:r.id,secret:r.secret,nick:n};put('ia-me',ME);put('ia-nick',n);return ME}
-async function initShared(){try{await ensureMe();ONLINE=true;post();logE('start',{wk:WEEK});const c=get('ia-career',null);if(!c||!c.xp)pullCareer();else pushCareer()}catch(e){ONLINE=false}}
+async function initShared(){try{await ensureMe();ONLINE=true;post();logE('start',{wk:WEEK,dow:DOW});const c=get('ia-career',null);if(!c||!c.xp)pullCareer();else pushCareer()}catch(e){ONLINE=false}}
 function logE(kind,data){if(ONLINE&&ME)rpc('ia_log',{...auth(),p_kind:kind,p_data:data||null}).catch(()=>{})}
 async function setNick(n){n=(n||'').trim();if(!n)return;put('ia-nick',n);if(!ONLINE)return;try{ME.nick=await rpc('ia_set_nick',{...auth(),p_nick:n});put('ia-me',ME)}catch(e){}}
 function summ(g){if(!g||g.day!==WEEK||!g.rel)return null;const b=Math.max(1,g.bimp);return{turn:Math.min(g.week-(g.done?0:1),TURNS),done:!!g.done,final:g.done?g.imp:-1,base:g.bimp,score:g.done?(g.role==='m'?Math.max(0,Math.round(100*(1-g.imp/b))):g.imp):-1,rt:g.done?rating(g):''}}
@@ -297,7 +319,7 @@ async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-s
  const lines=inv?[`You hold <b>${count(st)}</b> hexes and have <b>${st.ap}</b> growth to spend.`,`The manager has spotted <b>${known}</b> of your populations${st.ai&&st.ai.removed.length?` and removed ${st.ai.removed.length} overnight`:''}.`,`The public reported you in <b>${st.rep.length}</b> place${st.rep.length===1?'':'s'}.`]
   :[`<b>${st.rep.length}</b> new sighting report${st.rep.length===1?'':'s'} came in overnight.`,`You have <b>${known}</b> confirmed population${known===1?'':'s'} to deal with and <b>${st.ap}</b> effort.`,st.sites.some(i=>st.mark[i]==='found')?'<b>Warning:</b> the alien has been confirmed at a protected site.':'No confirmed populations at protected sites so far.'];
  open(`<p style="color:var(--mut);margin:0">Morning briefing · ${DAYS[st.week-1]} · ${span(st.week)}</p><h2>${inv?'Your invasion':'The outbreak'}, day ${st.week}</h2><div class="evb" style="margin:8px 0"><b>${E.t}</b> · ${E.d}</div><ul class="brief">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
- <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-close>${inv?'Start spreading':'Get to work'}</button></div>`);
+ <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-do="brief">${inv?'Start spreading':'Get to work'}</button></div>`);
  if(ONLINE){try{const rows=await rpc('ia_board',{p_wk:WEEK,p_role:st.role,p_id:ME.id})||[],n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
 function daily(){if(!WKLY()||!st.rel||st.done||locked())return false;if(newTools())return true;if(st.week>1&&st.brief!==DN){st.brief=DN;save();briefing();return true}return false}
 function startTraining(){if(unsub){unsub();unsub=null}const ti=SPECIES.findIndex(x=>x.train);st=newGame(4242,0,'m',ti,0);st.kind='training';st.rel=1;sel=null;hab=false;close();zoom=true;draw();focus();

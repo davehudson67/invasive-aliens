@@ -21,4 +21,16 @@ Useful queries for the playtest (run in the SQL editor):
 select count(*) players, count(*) filter (where last_seen > now() - interval '7 days') active_7d from ia_players;
 select kind, count(*) from ia_events group by 1 order by 2 desc;
 select wk, role, rating, count(*) from ia_scores where done group by 1,2,3 order by 1,2,4 desc;
+
+-- Active time per turn (seconds of interaction, gaps over 60 s ignored), weekly games only
+select data->>'role' role, count(*) turns, percentile_cont(.5) within group (order by (data->>'secs')::int) median_secs,
+       avg((data->>'acts')::int) mean_actions from ia_events where kind='turn' and data->>'kind'='week' group by 1;
+
+-- Which dilemma option people pick (0 = first, 1 = second), by turn
+select data->>'role' role, (data->>'turn')::int turn, data->>'dl' choice, count(*) from ia_events
+ where kind='turn' and data->>'kind'='week' group by 1,2,3 order by 1,2,3;
+
+-- Return visits: how many different days each player opened the game in a week, and the spread
+select days, count(*) players from (select player_id, count(distinct (data->>'dow')) days from ia_events
+ where kind='start' and (data->>'wk')::int = 2 group by 1) d group by 1 order by 1;
 ```
