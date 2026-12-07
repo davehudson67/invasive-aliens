@@ -103,7 +103,7 @@ $('bHab').addEventListener('click',()=>{hab=!hab;draw()});
 $('bZoom').addEventListener('click',()=>{zoom=!zoom;draw();focus()});
 $('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
 $('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
- if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null});st.tt=0;
+ if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null,id:st.idq&&st.idq[t0]?+st.idq[t0].ok:null});st.tt=0;
  const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
  if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${ylab(yr(TURNS)+S().ypt)}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
  newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
@@ -111,7 +111,7 @@ $('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==
  else say(head+`${st.rep.length} sighting report${st.rep.length===1?'':'s'}${ev&&ev.length?`, and a sentinel trap caught it in ${ev.map(placeName).join(', ')}`:''}. You have ${st.ap} effort.`);
  if(WKLY()&&locked())setTimeout(()=>dayCard(t0,ev),900);else if(needDl())setTimeout(dilemma,900)});
 const needDl=()=>!!st&&dlOK(st)&&!!st.rel&&!st.done&&!locked()&&!(st.dl&&st.dl[st.week]!==undefined);
-function dilemma(){const D=dlAt(st,st.week),f=t=>t.replace('{sp}',S().name.toLowerCase());
+function dilemma(){const D=dlAt(st,st.week),f=t=>t.replace('{sp}',nl(S()));
  open(`<p style="color:var(--mut);margin:0">${st.role==='m'?'Manager':'Invader'} · ${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · today's dilemma</p><h2>${D.t}</h2><p>${f(D.d)}</p>
  <div class="dlo">${D.o.map((o,k)=>`<button class="btn" data-do="dl${k}"><b>${o.l}</b><span>${o.x}</span></button>`).join('')}</div>
  <p class="fine">Every player faces the same dilemma today. You can decide later, but before you end the turn.</p>`)}
@@ -127,6 +127,17 @@ function dayCard(t,ev){const L=st.log[t-1]||[],n=c=>L.filter(x=>x===c).length,p=
  <p class="fine">Tomorrow's turn opens in ${nextIn()}. ${t<TURNS?`${TURNS-t} turn${TURNS-t>1?'s':''} to go.`:''}</p>
  <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`)}
 let LASTI=0;document.addEventListener('pointerdown',()=>{const n=Date.now();if(st&&!st.done&&!locked()&&LASTI)st.tt=(st.tt||0)+Math.min(60,(n-LASTI)/1000);LASTI=n},true);
+const needId=()=>!!st&&dlOK(st)&&st.role==='m'&&!!st.rel&&!st.done&&!locked()&&st.ido!==st.week&&idPick(st)!==null;
+const photo=(k,id)=>`<div class="idph"><svg viewBox="-50 -50 100 100" role="img" aria-label="Photo from the report"><use href="#${k}-${id}"/></svg></div>`;
+function idCheck(){const r=idPick(st),sp=S();if(r===null)return;st.ido=st.week;save();const tr=st.occ[r]>=0;
+ open(`<p style="color:var(--mut);margin:0">Photo report · ${placeName(r)} · 20-second check</p><h2>Is this a ${nl(sp)}?</h2>${photo(tr?'sp':'lk',sp.id)}
+ <p>A member of the public sent this photo, sure it's a ${nl(sp)}. Many reports are look-alikes. Get it right and you save yourself a survey.</p>
+ <div class="row"><button class="btn p" data-do="idy" data-r="${r}">Yes, it's real</button><button class="btn" data-do="idn" data-r="${r}">No, it's something else</button></div>`)}
+function idResult(r,R){const sp=S(),L=LOOK[sp.id],ap=appOf(sp);
+ open(`<p style="color:var(--mut);margin:0">Photo report · ${placeName(r)}</p><h2>${R.ok?'Well spotted!':'Not quite'}</h2>${photo(R.real?'sp':'lk',sp.id)}
+ <p><b>It was ${R.real?`a real ${nl(sp)}`:L.n}.</b> ${R.ok?(R.real?'The population is now confirmed on your map: no survey needed.':'The report is cleared from your map, so no effort is wasted on it.'):'The report stays on your map, unverified.'}</p>
+ <p><b>How to tell:</b> ${L.tip}</p>${ap?`<p class="idapp">Seen one for real? Report it with <a href="${ap.url}" target="_blank" rel="noopener">${ap.name}</a>, so experts can verify it.</p>`:''}
+ <div class="row"><button class="btn p" data-close>Back to the map</button></div>`)}
 function switchRole(r){if(st&&st.role===r&&WKLY())return;if(unsub){unsub();unsub=null}st=loadWeekly(r);sel=null;catchUp();seen();save();draw();if(st.done)result();else if(!st.rel)release();else daily()}
 function streak(){if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{});if(s.lastDN!==DN){s.streak=s.lastDN===DN-1?(s.streak||0)+1:1;s.best=Math.max(s.best||0,s.streak);s.lastDN=DN;put('ia-stats',s)}
  const c=car(),k=DN+st.role;if(!c.days[k]){c.days[k]=1;addXP(c,10);if(s.streak>=7)badge(c,'streak7');saveCar(c)}}
@@ -148,13 +159,13 @@ function shareText(){const rt=rating(st),sp=S();
 function lesson(){const sp=S(),ap=appOf(sp);
  if(st.role==='i'){if(st.jumps>0&&st.final>0)return['People move invaders','Your hitch-hikes did what natural spread could not. Real invasions jump along roads, ports and the plant trade, which is why managers set checkpoints and watch transport hubs.'];
   if(st.hides>0)return['Staying hidden works','Lying low cut your chances of being found. Small, new populations are the hardest to detect, which is why early-warning traps and public reports matter so much.'];
-  return['Habitat decides success',`Your spread succeeded where habitat suited the ${sp.name.toLowerCase()}. Managers use the same habitat models to decide where to look first.`]}
+  return['Habitat decides success',`Your spread succeeded where habitat suited the ${nl(sp)}. Managers use the same habitat models to decide where to look first.`]}
  if(st.fn)return['A clean survey is not proof of absence','At least once you searched an occupied hex and saw nothing. Real monitoring repeats visits and models detection probability, because one negative can easily be wrong.'];
  if(st.slost>0)return['Protect what matters most',`The alien reached ${st.slost} protected site${st.slost>1?'s':''}. Real managers rank sites by value and risk, and put extra surveillance where an invasion would do most harm.`];
  if(st.fp)return['Not every report is real',`Some sighting reports were misidentifications. Verified photo records${ap?', like those collected through '+ap.name+',':''} stop survey effort going to waste.`];
  if(st.final===0)return['Early detection pays','You caught it while it was small. The first years after arrival are the cheapest and most effective time to stop an invasion.'];
  if(st.imp>st.bimp*.6)return['Invasions accelerate','Every new population seeds more. Past a certain size, managers switch from eradication to containment. This is the invasion curve.'];
- return['Habitat predicts spread',`It spread fastest through the most suitable habitat. Real projects use habitat niche models to aim surveillance where the ${sp.name.toLowerCase()} is most likely to establish.`]}
+ return['Habitat predicts spread',`It spread fastest through the most suitable habitat. Real projects use habitat niche models to aim surveillance where the ${nl(sp)} is most likely to establish.`]}
 function nextIn(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),d=m-n;return`${Math.floor(d/36e5)}h ${Math.floor(d%36e5/6e4)}m`}
 function open(html){$('card').innerHTML='<button class="ib x" data-close aria-label="Close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'+html;$('sheet').classList.add('on');$('card').scrollTop=0}
 const close=()=>$('sheet').classList.remove('on');
@@ -170,7 +181,8 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.close
  if(d==='skiptrain'){setNick(($('wnick')||{}).value);put('ia-trained',1);close();switchRole('m')}
  if(d==='practice'||d==='pm'||d==='pi'){if(unsub){unsub();unsub=null}const r=d==='pm'?'m':d==='pi'?'i':st.role;st=newGame(Math.floor(Math.random()*1e9),0,r);st.rel=1;sel=null;seen();close();zoom=true;draw();focus();say('Practice round: all seven turns, no waiting.')}
  if(d==='week'){close();switchRole(st.role)}
- if(d==='dl0'||d==='dl1'){const O=choose(st,+d[2]);save();close();draw();say(`${O.l}. ${O.x}`)}
+ if(d==='dl0'||d==='dl1'){const O=choose(st,+d[2]);save();close();draw();say(`${O.l}. ${O.x}`);if(needId())setTimeout(idCheck,700)}
+ if(d==='idy'||d==='idn'){const r=+b.dataset.r,R=idAnswer(st,r,d==='idy');save();draw();idResult(r,R)}
  if(d==='brief'){close();if(needDl())setTimeout(dilemma,300)}
  if(d==='copyday'){logE('share',{wk:WEEK,day:1});const t=dayText(+b.dataset.t);navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
  if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();if(needDl())setTimeout(dilemma,1200);say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
@@ -182,10 +194,10 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.close
  if(d==='join'){const c=($('jcode').value||'').trim().toUpperCase();if(c)matchJoin(c)}
  if(d==='resume'){const m=get('ia-match',null);if(m)enterMatch(m.code,m.me)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-document.addEventListener('click',e=>{const a=e.target.closest('.real a[href^="http"]');if(a)logE('click_app',{app:a.textContent.slice(0,30),sp:st&&S().id})});
+document.addEventListener('click',e=>{const a=e.target.closest('.real a[href^="http"],.idapp a');if(a)logE('click_app',{app:a.textContent.slice(0,30),sp:st&&S().id})});
 const griisH=sp=>{const g=GRIIS[sp.id];if(!g)return'';const L=g.split(',');return`<details class="sci"><summary><b>On ${L.length} national lists</b> of introduced species in Europe</summary><p>${L.join(', ')}.</p><p class="fine">From each country's <a href="${GRIIS_URL}" target="_blank" rel="noopener">Global Register of Introduced and Invasive Species</a> (GRIIS), via GBIF, December 2026. Lists can lag behind new records, so a missing country does not mean the species is absent.</p></details>`};
 const sciH=sp=>{const x=SCI[sp.id];if(!x)return'';return`<details class="sci"><summary><b>The science</b> · confidence: ${x.c}</summary><p>${x.sp}</p><p>${x.ct}</p><p class="fine">Sources: ${x.r.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</p></details>`};
-const hardH=sp=>sp.ctrl<=.3?`<p><b>A hard one:</b> in real life treatment rarely works on the ${sp.name.toLowerCase()}, and the same goes here. Winning means finding it early, slowing it and keeping it out of the protected sites.</p>`:'';
+const hardH=sp=>sp.ctrl<=.3?`<p><b>A hard one:</b> in real life treatment rarely works on the ${nl(sp)}, and the same goes here. Winning means finding it early, slowing it and keeping it out of the protected sites.</p>`:'';
 function release(){const sp=S(),en=EN(),inv=st.role==='i';
  open(`<p style="color:var(--mut);margin:0">${WKLY()?'This week\'s alien · #'+st.day:'Practice round'}</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><h2>${sp.name}</h2><div style="font-style:italic;color:var(--mut)">${sp.latin}</div></div></div>
  <h3>Released: ${en.at}</h3><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
@@ -202,7 +214,7 @@ function result(){const sp=S(),rt=rating(st),[lt,lb]=lesson(),ap=appOf(sp),s=get
  <div class="nums">${nums}</div>${st.xp?`<p class="xpline">+${st.xp} career XP · ${RANKS[rankOf(c.xp)][1]}</p>`:''}
  <pre class="share">${shareText()}</pre><div class="row"><button class="btn p" data-do="copy">Copy result</button>${WKLY()?'<button class="btn" data-do="board">Leaderboard</button>':''}<button class="btn" data-do="career">Your career</button>${WKLY()?`<button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button>`:'<button class="btn" data-do="week">This week\'s game</button>'}<button class="btn" data-do="modes">More ways to play</button></div>
  <div class="lesson"><h3 style="margin-top:0">${lt}</h3><p>${lb}</p></div>
- <h3>About the ${sp.name.toLowerCase()}</h3><p>${sp.why} ${sp.spread}</p><p><a href="${NNSS}" target="_blank" rel="noopener">Learn more on the GB Non-Native Species Secretariat site</a></p>
+ <h3>About the ${nl(sp)}</h3><p>${sp.why} ${sp.spread}</p><p><a href="${NNSS}" target="_blank" rel="noopener">Learn more on the GB Non-Native Species Secretariat site</a></p>
  ${ap?`<div class="real"><h3 style="margin-top:0">Do this for real</h3><p>${ap.what}</p><a href="${ap.url}" target="_blank" rel="noopener">Open ${ap.name}</a></div>`:''}
  <div class="nums"><div><b>${s.played||0}</b><span>games finished</span></div><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${s.erad||0}</b><span>eradications</span></div></div>
  <p class="fine">${WKLY()?'A new alien arrives on Monday. ':''}Part of <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a>, funded by the European Union.</p>`)}

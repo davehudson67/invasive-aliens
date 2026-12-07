@@ -30,6 +30,9 @@ select data->>'role' role, count(*) turns, percentile_cont(.5) within group (ord
 select data->>'role' role, (data->>'turn')::int turn, data->>'dl' choice, count(*) from ia_events
  where kind='turn' and data->>'kind'='week' group by 1,2,3 order by 1,2,3;
 
+-- Photo ID check: how often managers get it right
+select count(*) checks, round(avg((data->>'id')::int)*100) pct_right from ia_events where kind='turn' and data->>'id' is not null;
+
 -- Return visits: how many different days each player opened the game in a week, and the spread
 select days, count(*) players from (select player_id, count(distinct (data->>'dow')) days from ia_events
  where kind='start' and (data->>'wk')::int = 2 group by 1) d group by 1 order by 1;

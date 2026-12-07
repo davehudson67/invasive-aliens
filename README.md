@@ -21,6 +21,7 @@ Once GitHub Pages is enabled, the game is at `https://davehudson67.github.io/inv
 | `tools/bots.js` | Bot players used to test balance. |
 | `tools/front.js` | Measures each species' simulated range expansion (km a year), to check it against the literature. |
 | `tools/calib.js` | Sets each species' win thresholds from bot runs. |
+| `tools/dilemmas.js`, `tools/idcheck.js` | Check that dilemma choices and the ID check don't unbalance the game. |
 | `tools/griis_keys.tsv` | GBIF dataset keys of the European GRIIS country checklists. |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable app and offline support. |
 
@@ -53,3 +54,9 @@ cat /tmp/logic.js tools/front.js > /tmp/front.js && node /tmp/front.js 200
 ## Science behind the numbers
 
 Species values follow the evidence document (spread speed, jumps, detection, control, biome suitability). Turn length is set so the simulated range expansion matches the measured speed: fast spreaders (hornet, tiger mosquito, harlequin, Obama flatworm) run at half a year per turn. Ragweed, knotweed and the New Zealand flatworm have no published speed, so their turn lengths are design choices. Where control rarely works in reality (harlequin, Obama and New Zealand flatworms, raccoon, tiger mosquito), the manager's win thresholds (`mr`) are calibrated per species with the bots, so the science stays honest and the game stays winnable. Each field-guide card shows the sources and a confidence rating, plus the European countries whose GRIIS checklist lists the species (GBIF, December 2026).
+
+## Daily rhythm and the species cycle
+
+Each turn opens with a dilemma (same for every player that day). Managers then get a 20-second photo check: one public report, showing the real species or its native look-alike (cartoons `lk-*` in `src/head.html`, tips in `LOOK` in `src/species.js`). A right answer confirms the population or clears the report. Ending a weekly turn shows a shareable day card.
+
+Ten species rotate weekly, so each comes back every 10 weeks. Every species has three starting points (real history first, then scenarios), and each return uses the next one, giving 30 different weeks before any repeat. Events and dilemmas are reshuffled every week too.

@@ -33,8 +33,13 @@ i:[
  {id:'flood',t:'Rising water',d:'Heavy rain is forecast and the rivers are rising.',o:[{l:'Ride the water',x:'You spread 30% faster this turn, but you are 40% easier to spot.',e:{rate:1.3,aidet:1.4}},{l:'Stay put',x:'No change.',e:{}}]},
  {id:'spring',t:'An early spring',d:'Warm weather has arrived weeks early.',o:[{l:'Spread early',x:'2 extra growth now, 2 less tomorrow.',e:{ap:2,nap:-2}},{l:'Build up',x:'1 extra growth tomorrow.',e:{nap:1}}]}]};
 const dlOK=st=>!st.kind;
+const nl=sp=>/^(Raccoon|Harlequin|Common)/.test(sp.name)?sp.name[0].toLowerCase()+sp.name.slice(1):sp.name;
 function dlAt(st,wk){const L=DILEMMAS[st.role],o=L.map((_,k)=>k).sort((a,b)=>hr(st.es,'dl',st.role,a)-hr(st.es,'dl',st.role,b));return L[o[(wk-1)%L.length]]}
 function choose(st,k){const D=dlAt(st,st.week),O=D.o[k];(st.dl=st.dl||{})[st.week]=k;st.md={w:st.week,...O.e};st.nap=O.e.nap||0;if(O.e.ap)st.ap=Math.max(0,st.ap+O.e.ap);st.undo=[];return O}
+// Daily ID check (manager): verify one public photo report. A right answer confirms the population or clears the report, saving a survey.
+function idPick(st){const R=st.rep.filter(i=>!st.searched.includes(i)&&st.mark[i]!=='found');return R.length?R[Math.floor(hr(st.seed,'id',st.week)*R.length)]:null}
+function idAnswer(st,r,real){const tr=st.occ[r]>=0,ok=real===tr;(st.idq=st.idq||{})[st.week]={r,real:tr,ok};st.undo=[];
+ if(ok){if(tr){st.mark[r]='found';note(st,r,'photo report verified')}else{st.rep=st.rep.filter(i=>i!==r);note(st,r,'photo report was a look-alike')}}return{real:tr,ok}}
 const MD=(st,w,k,d)=>st.md&&st.md.w===w&&st.md[k]!==undefined?st.md[k]:d;
 /*SPECIES*/
 const LANDI=[];for(let i=0;i<N;i++)if(MAP.land[i])LANDI.push(i);
@@ -71,7 +76,7 @@ function finalize(st){st.final=count(st);st.imp=impOf(st);st.slost=st.sites.filt
 function setBase(st,b){st.base=count(b);st.bimp=impOf(b);if(b.cs)st.bc=b.cs}
 const NREAL=()=>SPECIES.filter(s=>!s.train).length;
 function newGame(seed,day,role,spi,eii){const si=spi??(day>0?(day*3)%NREAL():Math.floor(hr(seed,'sp')*NREAL())),sp=SPECIES[si];
- const ei=eii??Math.floor(hr(seed,'ent')*sp.entry.length),en=sp.entry[ei],e=nearLand(en.lon,en.lat),su=Array.from({length:N},(_,i)=>+suitOf(sp,i).toFixed(3));
+ const ei=eii??(day>0?Math.floor((day-1)/NREAL())%sp.entry.length:Math.floor(hr(seed,'ent')*sp.entry.length)),en=sp.entry[ei],e=nearLand(en.lon,en.lat),su=Array.from({length:N},(_,i)=>+suitOf(sp,i).toFixed(3));
  const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[2026])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
   hist:{},rep:[],searched:[],sAt:{},zone:{},treated:[],sent:[],cp:[],aware:[],hide:[],ai:null,week:1,ap:role==='m'?MEFF:3,k:0,bonus:0,log:[[]],fn:false,fp:false,jumps:0,hides:0,removed:0,done:false};
  st.sites=pickSites(st);st.occ[e]=1;
