@@ -40,6 +40,8 @@ cat /tmp/logic.js tools/bots.js > /tmp/bots_run.js && node /tmp/bots_run.js 60
 
 ## Status
 
-- Shared features (leaderboard, ghost challenges, friend matches) currently use Claude's artifact storage, so they only work in the Claude-hosted version. They switch off gracefully elsewhere. Moving them to Supabase is the next step.
+- Shared features (leaderboard, ghost challenges, friend matches, career backup, play events) use Supabase: the `ia_` tables and functions in the Sentinel Gardens project (EU, Frankfurt). See `supabase/`.
+- Players are anonymous: a random ID and secret stored on their device, plus a nickname. No Supabase Auth, email or location. Tables are closed to direct access; the game calls `ia_*` functions that check the player's secret. Players can delete their data from the career screen.
+- Without a connection the weekly game still plays; shared features switch off.
 - Species parameters are being checked against published studies (see the OneSTOP evidence document).
 - PlantAlert and flatworm app links are placeholders pointing to the OneSTOP site.

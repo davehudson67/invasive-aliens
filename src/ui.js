@@ -23,7 +23,7 @@ const BADGES={erad:['First eradication','Eradicate a weekly alien as manager.'],
  streak7:['Every day counts','Play a turn on 7 days in a row.'],ghost:['Ghostbuster','Contain or eradicate a ghost invader.'],match:['Head to head','Win a match against a friend.'],guide:['Naturalist','Unlock every field guide card.'],season:['Season complete','Finish a full career season.']};
 const rankOf=xp=>{let r=0;RANKS.forEach(([x],k)=>{if(xp>=x)r=k});return r};
 function car(){let c=get('ia-career',null);if(!c){c={len:4,start:WEEK,season:1,xp:0,sxp:0,rep:50,weeks:{},legacy:{},badges:[],days:{},rev:{}};put('ia-career',c)}return c}
-function saveCar(c){put('ia-career',c);hdr()}
+function saveCar(c){put('ia-career',c);hdr();pushCareer()}
 function addXP(c,n){const r0=rankOf(c.xp);c.xp+=n;c.sxp=(c.sxp||0)+n;if(rankOf(c.xp)>r0)setTimeout(()=>promo(rankOf(c.xp)),1800);return n}
 function badge(c,k){if(!c.badges.includes(k)){c.badges.push(k);setTimeout(()=>say(`Badge earned: ${BADGES[k][0]}!`),2200)}}
 const seasonEnd=c=>c.start+c.len-1,seasonOver=c=>WEEK>seasonEnd(c);
@@ -114,7 +114,7 @@ function streak(){if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{});if
 function waiting(){open(`<h2>See you tomorrow</h2><p>You've played today's ${st.role==='m'?'manager':'invader'} turn. Tomorrow's turn opens in ${nextIn()}.</p><p>${st.role==='m'?'You can also play the invader side of the same outbreak today.':'You can also play the manager side of the same outbreak today.'}</p><div class="row"><button class="btn p" data-close>OK</button><button class="btn" data-do="other">Play the ${st.role==='m'?'invader':'manager'}</button><button class="btn" data-do="career">Your career</button></div>`)}
 const XPR={m:{Eradicated:100,Contained:70,Slowed:40,Overrun:15},i:{Unstoppable:100,Established:70,'Hanging on':30,'Wiped out':10}},REP={Eradicated:15,Contained:8,Slowed:-4,Overrun:-12};
 function finish(){const rt=rating(st),c=car();
- if(st.kind==='training'){if(!get('ia-trained',0)){put('ia-trained',1);st.xp=addXP(c,50);saveCar(c)}return}
+ if(st.kind==='training'){logE('train_done',{});if(!get('ia-trained',0)){put('ia-trained',1);st.xp=addXP(c,50);saveCar(c)}return}
  if(st.kind==='ghost'){if(['Eradicated','Contained'].includes(rt))badge(c,'ghost');st.xp=addXP(c,['Eradicated','Contained'].includes(rt)?30:10);saveCar(c);return}
  if(st.kind==='match'){const won=(rt==='Invader wins')===(st.me==='i');if(won)badge(c,'match');st.xp=addXP(c,won?60:20);saveCar(c);return}
  if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{}),k='lw'+st.role;if(s[k]===WEEK)return;s.played=(s.played||0)+1;if(st.role==='m'&&st.final===0)s.erad=(s.erad||0)+1;s[k]=WEEK;put('ia-stats',s);
@@ -123,7 +123,7 @@ function finish(){const rt=rating(st),c=car();
  if(st.role==='m'){c.rep=Math.max(0,Math.min(100,c.rep+REP[rt]));c.legacy[WEEK]={sp:S().id,h:st.occ.map((a,i)=>a>=0?i:-1).filter(i=>i>=0)};
   if(rt==='Eradicated')badge(c,'erad');if(safe===st.sites.length)badge(c,'sites');if(S().id==='harl'&&['Eradicated','Contained'].includes(rt))badge(c,'harl')}
  else if(rt==='Unstoppable')badge(c,'unstop');
- st.xp=addXP(c,xp);saveCar(c)}
+ st.xp=addXP(c,xp);saveCar(c);logE('finish',{wk:WEEK,role:st.role,sp:S().id,rt})}
 function shareText(){const rt=rating(st),sp=S();
  return`Invasive Aliens ${KIND()} · ${st.role==='m'?'Manager':'Invader'} · ${sp.name}\n${rt}: impact ${st.imp}${st.role==='m'?` (unchecked: ${st.bimp}), ${st.sites.length-st.slost}/${st.sites.length} sites safe`:`, ${st.slost} sites taken`}\n`+st.log.map((w,k)=>(WKLY()?DAYS[k]+' ':'')+(w.join('')||'💤')).join('\n')}
 function lesson(){const sp=S(),ap=appOf(sp);
@@ -141,9 +141,14 @@ function open(html){$('card').innerHTML='<button class="ib x" data-close aria-la
 const close=()=>$('sheet').classList.remove('on');
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.closest('[data-close]'))close();
  const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset.do;
- if(d==='copy'||d==='copyrec'){const t=d==='copy'?shareText():recordText();navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
- if(d==='train'){startTraining()}
- if(d==='skiptrain'){put('ia-trained',1);close();switchRole('m')}
+ if(d==='copy'||d==='copyrec'){logE('share',{wk:WEEK});const t=d==='copy'?shareText():recordText();navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
+ if(d==='train'){setNick(($('wnick')||{}).value);startTraining()}
+ if(d==='nick'){setNick($('nick').value).then(()=>{b.textContent='Saved'})}
+ if(d==='copyme'&&ME){const t=ME.id+'.'+ME.secret;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{$('tcode').value=t;$('tcode').select()})}
+ if(d==='restore'){const v=($('tcode').value||'').trim(),[id,sec]=v.split('.');if(id&&sec){const old=ME;ME={id,secret:sec,nick:''};pullCareer().then(ok=>{if(ok){put('ia-me',ME);say('Progress restored.');close();draw()}else{ME=old;say('That transfer code did not work.')}})}}
+ if(d==='privacy'){e.preventDefault();privacy()}
+ if(d==='deleteme'&&ME){rpc('ia_delete_me',auth()).then(()=>{['ia-me','ia-career','ia-stats','ia-seen','ia-trained','ia-nick','ia5-m','ia5-i','ia-match','ia-tut','ia-newtool'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});location.reload()}).catch(()=>say('Could not delete right now. Try again shortly.'))}
+ if(d==='skiptrain'){setNick(($('wnick')||{}).value);put('ia-trained',1);close();switchRole('m')}
  if(d==='practice'||d==='pm'||d==='pi'){if(unsub){unsub();unsub=null}const r=d==='pm'?'m':d==='pi'?'i':st.role;st=newGame(Math.floor(Math.random()*1e9),0,r);st.rel=1;sel=null;seen();close();zoom=true;draw();focus();say('Practice round: all seven turns, no waiting.')}
  if(d==='week'){close();switchRole(st.role)}
  if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
@@ -155,6 +160,7 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.close
  if(d==='join'){const c=($('jcode').value||'').trim().toUpperCase();if(c)matchJoin(c)}
  if(d==='resume'){const m=get('ia-match',null);if(m)enterMatch(m.code,m.me)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('click',e=>{const a=e.target.closest('.real a[href^="http"]');if(a)logE('click_app',{app:a.textContent.slice(0,30),sp:st&&S().id})});
 function release(){const sp=S(),en=EN(),inv=st.role==='i';
  open(`<p style="color:var(--mut);margin:0">${WKLY()?'This week\'s alien · #'+st.day:'Practice round'}</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><h2>${sp.name}</h2><div style="font-style:italic;color:var(--mut)">${sp.latin}</div></div></div>
  <h3>Released: ${en.at}</h3><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
@@ -192,7 +198,8 @@ function career(){const c=car(),r=rankOf(c.xp),nx=RANKS[r+1],wk=Object.entries(c
  <h3>This season</h3>${wk.length?`<table class="tbl"><thead><tr><th>Week</th><th>Species</th><th>Manager</th><th>Invader</th></tr></thead><tbody>${wk.map(([w,v])=>`<tr><td>${w}</td><td>${SPECIES.find(x=>x.id===v.sp).name}</td><td>${v.m?v.m.rt:'–'}</td><td>${v.i?v.i.rt:'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="fine">Finish a weekly game to start your record.</p>'}
  <h3>Tools</h3>${Object.values(TOOLS).map(v=>`<p><b>${v.n}</b> ${rankOf(c.xp)>=v.r?'<span class="tag">Unlocked</span>':`<span class="tag sc">${RANKS[v.r][1]}</span>`}<br>${v.d}</p>`).join('')}
  <h3>Badges</h3><div class="badges">${Object.entries(BADGES).map(([k,[n,d]])=>`<div class="bdg${c.badges.includes(k)?' on':''}"><b>${n}</b><small>${d}</small></div>`).join('')}</div>
- <p class="fine">Weekly results earn XP: up to 100 for a top rating, plus bonuses for protected sites, and 10 for every day you play a turn. Career progress is saved on this device.</p>
+ ${playerBox()}
+ <p class="fine">Weekly results earn XP: up to 100 for a top rating, plus bonuses for protected sites, and 10 for every day you play a turn. Career progress is backed up online.</p>
  <div class="row"><button class="btn" data-do="copyrec">Copy service record</button><button class="btn p" data-close>Back to the game</button></div>`);}
 function review(){const c=car(),wk=Object.entries(c.weeks),ms=wk.filter(([,v])=>v.m),best=ms.sort((a,b)=>(b[1].m.bimp-b[1].m.imp)-(a[1].m.bimp-a[1].m.imp))[0];
  if(!c.badges.includes('season'))badge(c,'season');c.rev=c.rev||{};c.rev[c.season||1]=1;saveCar(c);
@@ -218,23 +225,29 @@ function help(){open(`<h2>How to play</h2><p>Each week one real invasive species
  <div class="row"><button class="btn p" data-close>Got it</button><button class="btn" data-do="guide">Field guide</button></div>
  <p class="fine">Each hex is roughly 150 km across. Biomes, rivers and suitability scores are simplified for play; the evidence behind them is being checked against published studies. A <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a> game, funded by the European Union.</p>`)}
 $('bGuide').addEventListener('click',guide);$('bHelp').addEventListener('click',help);$('bBoard').addEventListener('click',board);
-let DB=null,USR=null,UID=null,RO=false,wq=Promise.resolve(),lastP='';
-async function initShared(){try{if(!window.claude?.use)return;[DB,USR]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);UID=USR?await USR.id():null;post()}catch(e){}}
+// ---- Shared data: Supabase (Sentinel Gardens project, ia_ tables, no Supabase Auth) ----
+const SB={url:'https://chaxbmdyvbzmzrlbbrfy.supabase.co',key:'sb_publishable_zgYeu8JJHMFWx69k5h6O_w_TM7Ggir_'};
+let ONLINE=false,ME=get('ia-me',null),lastP={},unsub=null,lbRole='m',carT=null,mVer='';
+async function rpc(fn,args){const r=await fetch(`${SB.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw new Error(m||'HTTP '+r.status)}const t=await r.text();return t?JSON.parse(t):null}
+const NA=['Hornet','Beetle','Balsam','Knotweed','Ladybird','Raccoon','Ragweed','Flatworm','Mosquito'],NB2=['Hunter','Watcher','Ranger','Scout','Warden','Tracker'];
+const randNick=()=>`${NA[Math.floor(Math.random()*NA.length)]} ${NB2[Math.floor(Math.random()*NB2.length)]} ${Math.floor(10+Math.random()*90)}`;
+const auth=()=>({p_id:ME.id,p_secret:ME.secret});
+async function ensureMe(){if(ME)return ME;const n=get('ia-nick',null)||randNick();const r=await rpc('ia_register',{p_nick:n});ME={id:r.id,secret:r.secret,nick:n};put('ia-me',ME);put('ia-nick',n);return ME}
+async function initShared(){try{await ensureMe();ONLINE=true;post();logE('start',{wk:WEEK});const c=get('ia-career',null);if(!c||!c.xp)pullCareer();else pushCareer()}catch(e){ONLINE=false}}
+function logE(kind,data){if(ONLINE&&ME)rpc('ia_log',{...auth(),p_kind:kind,p_data:data||null}).catch(()=>{})}
+async function setNick(n){n=(n||'').trim();if(!n)return;put('ia-nick',n);if(!ONLINE)return;try{ME.nick=await rpc('ia_set_nick',{...auth(),p_nick:n});put('ia-me',ME)}catch(e){}}
 function summ(g){if(!g||g.day!==WEEK||!g.rel)return null;const b=Math.max(1,g.bimp);return{turn:Math.min(g.week-(g.done?0:1),TURNS),done:!!g.done,final:g.done?g.imp:-1,base:g.bimp,score:g.done?(g.role==='m'?Math.max(0,Math.round(100*(1-g.imp/b))):g.imp):-1,rt:g.done?rating(g):''}}
-function post(){if(!DB||!UID||RO||!st||!WKLY()||st.day!==WEEK)return;const d={wk:WEEK,sp:S().id,m:summ(st.role==='m'?st:get(KEY('m'),null)),i:summ(st.role==='i'?st:get(KEY('i'),null))},k=JSON.stringify(d);
- if(k===lastP)return;lastP=k;wq=wq.then(()=>DB.doc('scores/'+UID).set(d)).catch(e=>{if(e&&e.code==='invalid_argument')RO=true})}
-let lbRole='m';
-async function board(){open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">Managers rank by impact prevented, invaders by impact. Your name and weekly results are visible to other players.</p>`);
+function post(){if(!ONLINE||!st||!WKLY()||st.day!==WEEK)return;const g=summ(st);if(!g)return;const k=JSON.stringify(g);if(lastP[st.role]===k)return;lastP[st.role]=k;
+ rpc('ia_post_score',{...auth(),p_wk:WEEK,p_role:st.role,p_sp:S().id,p_turn:g.turn,p_done:g.done,p_impact:g.final,p_base:g.base,p_score:g.score,p_rating:g.rt}).catch(()=>{lastP[st.role]=''})}
+function pushCareer(){if(!ONLINE)return;clearTimeout(carT);carT=setTimeout(()=>rpc('ia_save_career',{...auth(),p_data:{career:get('ia-career',null),stats:get('ia-stats',{}),seen:get('ia-seen',[]),trained:get('ia-trained',0)}}).catch(()=>{}),1500)}
+async function pullCareer(){try{const d=await rpc('ia_load_career',auth());if(d&&d.career){put('ia-career',d.career);put('ia-stats',d.stats||{});put('ia-seen',d.seen||[]);if(d.trained)put('ia-trained',1);hdr();return true}}catch(e){}return false}
+async function board(){open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">Managers rank by impact prevented, invaders by impact. Your nickname and weekly results are visible to other players.</p>`);
  document.querySelectorAll('[data-lb]').forEach(b=>b.addEventListener('click',()=>{lbRole=b.dataset.lb;board()}));
- const el=$('lb');if(!DB){el.innerHTML='<p class="fine">The leaderboard works when the game is opened on Claude while signed in.</p>';return}
- let ok=false;const t=setTimeout(()=>{if(!ok)el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now. Try again shortly.</p>'},10000);
- try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();ok=true;clearTimeout(t);
-  const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[lbRole]||{})})).filter(r=>typeof r.turn==='number');
-  rows.sort((a,b)=>(b.done-a.done)||(b.done?(b.score-a.score):b.turn-a.turn));
-  if(!rows.length){el.innerHTML='<p class="fine">Nobody is on this board yet this week.</p>';return}
-  const ps=USR?await USR.profiles(rows.map(r=>r.id)):{};
-  el.innerHTML='<ol class="lb">'+rows.map((r,n)=>`<li class="${r.id===UID?'me':''}"><span>${r.done?n+1:'·'}</span><span>${esc((ps[r.id]&&ps[r.id].name)||'Someone')}${r.id===UID?' (you)':''}</span><b>${r.done?esc(r.rt)+' · '+(+r.score)+(lbRole==='m'?'%':' impact'):'On '+DAYS[Math.min(6,+r.turn)]}</b></li>`).join('')+'</ol>'+(RO?'<p class="fine">Your own results can\'t be saved to the board. Ask the game\'s owner to share it with you as a Contributor.</p>':'')}
- catch(e){ok=true;clearTimeout(t);el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now.</p>'}}
+ const el=$('lb');if(!ONLINE){el.innerHTML='<p class="fine">The leaderboard needs an internet connection.</p>';return}
+ try{const rows=await rpc('ia_board',{p_wk:WEEK,p_role:lbRole,p_id:ME.id});if(!rows||!rows.length){el.innerHTML='<p class="fine">Nobody is on this board yet this week.</p>';return}
+  el.innerHTML='<ol class="lb">'+rows.map((r,n)=>`<li class="${r.me?'me':''}"><span>${r.done?n+1:'·'}</span><span>${esc(r.nick)}${r.me?' (you)':''}</span><b>${r.done?esc(r.rating)+' · '+(+r.score)+(lbRole==='m'?'%':' impact'):'On '+DAYS[Math.min(6,+r.turn)]}</b></li>`).join('')+'</ol>'}
+ catch(e){el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now.</p>'}}
 function modes(){const m=get('ia-match',null);
  open(`<h2>More ways to play</h2><p>The weekly game is the main event. These are extras.</p>
  <h3>Practice</h3><p>All seven turns now, no waiting, a random species.</p><div class="row"><button class="btn" data-do="pm">Practice as manager</button><button class="btn" data-do="pi">Practice as invader</button></div>
@@ -243,35 +256,38 @@ function modes(){const m=get('ia-match',null);
  <div class="row"><button class="btn" data-do="newm">Start as manager</button><button class="btn" data-do="newi">Start as invader</button></div>
  <div class="row"><label for="jcode" style="align-self:center">Join with a code</label><input id="jcode" class="inp" maxlength="5" autocomplete="off" placeholder="ABCDE"><button class="btn" data-do="join">Join</button></div>
  ${m?`<div class="row"><button class="btn" data-do="resume">Resume match ${esc(m.code)}</button></div>`:''}
- <p class="fine">Ghosts and matches need the game opened on Claude while signed in, with Contributor access. Friends need the game shared with them too.</p>
+ <p class="fine">Ghosts and matches need an internet connection.</p>
  <div class="row"><button class="btn p" data-do="week">Back to this week's game</button></div>`)}
-let unsub=null;
-const needDB=()=>{if(DB&&UID&&!RO)return true;open('<h2>Not available here</h2><p>Ghosts and matches need the game opened on Claude while signed in, with Contributor access to it.</p><div class="row"><button class="btn p" data-close>OK</button></div>');return false};
-function postGhost(){if(!DB||!UID||RO)return;DB.doc('ghosts/'+UID).set({wk:WEEK,sp:S().id,acts:st.rec||{},final:st.final}).catch(()=>{})}
+const needDB=()=>{if(ONLINE)return true;open('<h2>You are offline</h2><p>Ghosts and matches need an internet connection. The weekly game still works offline.</p><div class="row"><button class="btn p" data-close>OK</button></div>');return false};
+function postGhost(){if(ONLINE)rpc('ia_post_ghost',{...auth(),p_wk:WEEK,p_sp:S().id,p_acts:st.rec||{},p_final:st.final}).catch(()=>{})}
 async function ghostStart(){if(!needDB())return;open('<h2>Ghost challenge</h2><p id="gmsg">Finding a ghost invader…</p>');
- try{const q=await DB.collection('ghosts').where('wk','==',WEEK).limit(200).get();const gs=q.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.acts),others=gs.filter(g=>g.id!==UID),pool=others.length?others:gs;
+ try{const gs=(await rpc('ia_get_ghosts',{p_wk:WEEK,p_id:ME.id})||[]).filter(g=>g.acts),others=gs.filter(g=>!g.me),pool=others.length?others:gs;
   if(!pool.length){$('gmsg').textContent='No invader has finished this week yet. Finish your own invader game to face your own ghost, or check back later.';return}
-  const g=pool[Math.floor(Math.random()*pool.length)],ps=USR?await USR.profiles([g.id]):{},nm=g.id===UID?'your own':((ps[g.id]&&ps[g.id].name)||'Someone')+"'s",w=loadWeekly('m');
-  if(unsub){unsub();unsub=null}st=newGhost(w.es+101,w.sp,w.ei,{id:g.id,name:nm,acts:g.acts,final:+g.final||0});st.rel=1;sel=null;seen();close();zoom=true;draw();focus();
+  const g=pool[Math.floor(Math.random()*pool.length)],nm=g.me?'your own':`${g.nick}'s`,w=loadWeekly('m');
+  if(unsub){unsub();unsub=null}st=newGhost(w.es+101,w.sp,w.ei,{name:nm,acts:g.acts,final:+g.final||0});st.rel=1;sel=null;seen();close();zoom=true;draw();focus();logE('ghost',{wk:WEEK});
   say(`Ghost challenge: ${nm} invasion is under way. All seven turns, no waiting.`)}
  catch(e){$('gmsg').textContent='Ghosts can\'t be reached right now. Try again shortly.'}}
 function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let k=0;k<5;k++)c+=a[Math.floor(Math.random()*a.length)];return c}
 async function matchNew(role){if(!needDB())return;const code=mkCode(),w=loadWeekly('m');
- const md={code,sp:w.sp,ei:w.ei,seed:Math.floor(Math.random()*1e9),players:{m:role==='m'?UID:null,i:role==='i'?UID:null},acts:{m:{},i:{}},at:Date.now()};
- try{await DB.doc('matches/'+code).set(md);enterMatch(code,role,true)}catch(e){say('Could not create the match. Try again shortly.')}}
-async function matchJoin(code){if(!needDB())return;try{const s=await DB.doc('matches/'+code).get();if(!s.exists){say(`No match found with code ${code}.`);return}
- const p=(s.data()||{}).players||{};const me=p.m===UID?'m':p.i===UID?'i':!p.m?'m':!p.i?'i':null;if(!me){say('That match already has two players.');return}
- if(p[me]!==UID)await DB.doc('matches/'+code).update({players:{[me]:UID}});enterMatch(code,me)}catch(e){say('Could not join that match. Try again shortly.')}}
-function enterMatch(code,me,fresh){if(!needDB())return;put('ia-match',{code,me});if(unsub)unsub();close();
- unsub=DB.doc('matches/'+code).onSnapshot(s=>{if(!s.exists)return;const md=s.data(),ns=replay(md,me);ns.opp=(md.players||{})[me==='m'?'i':'m']||null;
-  if(st&&st.kind==='match'&&st.code===code&&!locked()&&ns.week===st.week&&ns.phase===st.phase&&Object.keys(st.rec||{}).length)return;
-  const turned=!st||st.kind!=='match'||st.phase!==ns.phase,was=st&&st.kind==='match'&&st.code===code&&st.done;st=ns;sel=null;zoom=true;draw();if(turned)focus();
-  if(st.done){if(!was)finish();result();return}
-  say(!st.opp?`Waiting for a friend to join with code ${code}.${st.phase===me?' You can move now.':''}`:st.phase===me?`Your move: turn ${st.week}, ${span(st.week)}.`:'Waiting for your opponent to move.')},
-  e=>say('Lost touch with the match. Reopen it from More.'));
+ try{const md=await rpc('ia_match_create',{...auth(),p_code:code,p_sp:w.sp,p_ei:w.ei,p_seed:Math.floor(Math.random()*1e9),p_role:role});logE('match',{new:1});enterMatch(code,role,true,md)}catch(e){say('Could not create the match. Try again shortly.')}}
+async function matchJoin(code){if(!needDB())return;try{const md=await rpc('ia_match_join',{...auth(),p_code:code});if(!md){say(`No match found with code ${code}.`);return}logE('match',{join:1});enterMatch(code,md.me,false,md)}
+ catch(e){say(/full/.test(e.message)?'That match already has two players.':'Could not join that match. Try again shortly.')}}
+function onMatch(md,me){const v=JSON.stringify([md.acts,md.players]);if(v===mVer&&st&&st.kind==='match'&&st.code===md.code)return;
+ const ns=replay(md,me);ns.opp=!!(md.players||{})[me==='m'?'i':'m'];
+ if(st&&st.kind==='match'&&st.code===md.code&&!locked()&&ns.week===st.week&&ns.phase===st.phase&&Object.keys(st.rec||{}).length){mVer=v;st.opp=ns.opp;return}
+ mVer=v;const turned=!st||st.kind!=='match'||st.phase!==ns.phase,was=st&&st.kind==='match'&&st.code===md.code&&st.done;st=ns;sel=null;zoom=true;draw();if(turned)focus();
+ if(st.done){if(unsub){unsub();unsub=null}if(!was)finish();result();return}
+ say(!st.opp?`Waiting for a friend to join with code ${md.code}.${st.phase===me?' You can move now.':''}`:st.phase===me?`Your move: turn ${st.week}, ${span(st.week)}.`:'Waiting for your opponent to move.')}
+function enterMatch(code,me,fresh,md0){if(!needDB())return;put('ia-match',{code,me});if(unsub)unsub();close();mVer='';
+ const poll=async()=>{if(document.hidden)return;try{const md=await rpc('ia_match_get',{p_code:code,p_id:ME.id});if(md)onMatch(md,me)}catch(e){}};
+ if(md0)onMatch(md0,me);else poll();const iv=setInterval(poll,5000);unsub=()=>clearInterval(iv);
  if(fresh)open(`<h2>Match created</h2><p>Send this code to a friend. They open Invasive Aliens, tap More, and join.</p><p class="code">${code}</p><p class="fine">You are the ${me==='m'?'manager':'invader'}. The invader moves first each turn.</p><div class="row"><button class="btn p" data-close>Start</button></div>`)}
-async function matchSubmit(){const t=st.week,list=(st.rec&&st.rec[t])||[];
- try{await DB.doc('matches/'+st.code).update({acts:{[st.me]:{[t]:list}}});say('Turn sent. Waiting for your opponent.')}catch(e){say('Could not send your turn. Try again.')}}
+async function matchSubmit(){const t=st.week,list=(st.rec&&st.rec[t])||[];try{const md=await rpc('ia_match_submit',{...auth(),p_code:st.code,p_turn:t,p_acts:list});say('Turn sent. Waiting for your opponent.');onMatch(md,st.me)}catch(e){say('Could not send your turn. Try again.')}}
+function playerBox(){return`<h3>Your player</h3><div class="row"><label for="nick" style="align-self:center">Nickname</label><input id="nick" class="inp" style="width:12em;text-transform:none;letter-spacing:0" maxlength="20" value="${esc((ME&&ME.nick)||get('ia-nick','')||'')}"><button class="btn" data-do="nick">Save</button></div>
+ <p class="fine">Playing on another device? Copy your transfer code here and paste it there. Keep it private: it is the key to your progress.</p>
+ <div class="row"><button class="btn" data-do="copyme">Copy transfer code</button></div><div class="row"><input id="tcode" class="inp" style="width:14em;text-transform:none;letter-spacing:0" placeholder="Paste a transfer code" autocomplete="off"><button class="btn" data-do="restore">Restore</button></div>
+ <p class="fine"><a href="#" data-do="privacy">Privacy and your data</a></p>`}
+function privacy(){open(`<h2>Privacy and your data</h2><p>Invasive Aliens stores as little as possible.</p><ul class="brief"><li><b>Stored:</b> a random player ID, the nickname you choose, your weekly results, your career progress, and simple play events such as starting a game, finishing a week or opening a reporting app.</li><li><b>Not stored:</b> your name, email, location or IP address.</li><li><b>Shown to others:</b> your nickname and weekly results on the leaderboard, and your invader moves if someone faces your ghost.</li><li><b>Where:</b> a database hosted in the EU (Frankfurt) by Supabase.</li><li><b>Why:</b> to run the leaderboard and matches, and to help the OneSTOP project understand how the game is used.</li></ul><div class="row"><button class="btn" data-do="deleteme">Delete my data</button><button class="btn p" data-close>OK</button></div>`)}
 function loadWeekly(r){const s=get(KEY(r),null);return s&&s.v===5&&s.day===WEEK&&s.role===r?s:newGame(WEEK*7919+13,WEEK,r)}
 function catchUp(){let n=0;if(!WKLY()||st.day!==WEEK||!st.rel||st.ld===DN)return 0;st.ld=DN;while(!st.done&&st.week<DOW+1){endTurn(st);n++}if(st.done)finish();if(n)say(`While you were away, ${n} turn${n>1?'s':''} played out without you.`);return n}
 async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-stats',{}),known=st.mark.filter((m,i)=>m==='found'&&st.occ[i]>=0).length;
@@ -279,13 +295,15 @@ async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-s
   :[`<b>${st.rep.length}</b> new sighting report${st.rep.length===1?'':'s'} came in overnight.`,`You have <b>${known}</b> confirmed population${known===1?'':'s'} to deal with and <b>${st.ap}</b> effort.`,st.sites.some(i=>st.mark[i]==='found')?'<b>Warning:</b> the alien has been confirmed at a protected site.':'No confirmed populations at protected sites so far.'];
  open(`<p style="color:var(--mut);margin:0">Morning briefing · ${DAYS[st.week-1]} · ${span(st.week)}</p><h2>${inv?'Your invasion':'The outbreak'}, day ${st.week}</h2><div class="evb" style="margin:8px 0"><b>${E.t}</b> · ${E.d}</div><ul class="brief">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
  <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-close>${inv?'Start spreading':'Get to work'}</button></div>`);
- if(DB){try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[st.role]||{})})).filter(r=>typeof r.turn==='number'),n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
+ if(ONLINE){try{const rows=await rpc('ia_board',{p_wk:WEEK,p_role:st.role,p_id:ME.id})||[],n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
 function daily(){if(!WKLY()||!st.rel||st.done||locked())return false;if(newTools())return true;if(st.week>1&&st.brief!==DN){st.brief=DN;save();briefing();return true}return false}
 function startTraining(){if(unsub){unsub();unsub=null}const ti=SPECIES.findIndex(x=>x.train);st=newGame(4242,0,'m',ti,0);st.kind='training';st.rel=1;sel=null;hab=false;close();zoom=true;draw();focus();
  say('Training: a made-up species near Antwerp. Seven turns, no waiting. Follow the tips.')}
 function welcome(){open(`<p style="color:var(--mut);margin:0">Welcome</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#alien"/></svg><div><h2>Invasive Aliens</h2><div style="color:var(--mut)">A OneSTOP game</div></div></div>
  <p>Each week a real invasive species arrives somewhere in Europe. You play one turn a day to find it and stop it, or switch sides and try to spread it.</p>
  <p>First, a quick <b>training round</b> on a made-up species: all seven turns in a few minutes, with tips along the way.</p>
+ <div class="row"><label for="wnick" style="align-self:center">Your nickname</label><input id="wnick" class="inp" style="width:12em;text-transform:none;letter-spacing:0" maxlength="20" value="${esc(get('ia-nick','')||randNick())}"></div>
+ <p class="fine">Shown on leaderboards. No email or sign-up needed. <a href="#" data-do="privacy">Privacy</a></p>
  <div class="row"><button class="btn p" data-do="train">Start training</button><button class="btn" data-do="skiptrain">Skip to this week's alien</button></div>`)}
 function start(data){const r=get('ia-role','m');st=data&&data.st&&(data.st.v===5)?data.st:loadWeekly(r);
  if(!get('ia-trained',0)&&!(data&&data.st)){draw();window.claude?.hot?.snapshot?.(()=>({st}));initShared();setTimeout(welcome,200);return}catchUp();seen();save();draw();
