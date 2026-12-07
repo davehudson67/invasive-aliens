@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invasive Aliens</title>
+<meta name="theme-color" content="#0f2a1d">
+<meta name="description" content="A daily game about invasive alien species in Europe. Stop the spread, or be the invader. A OneSTOP game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a daily puzzle, playful but grounded in real ecology
+   IDEA a cartoon hex map of Europe, like a board game atlas, with aliens loose on it
+   PICTURE the hex map itself: biomes, rivers and cities drawn as toy pieces on a blue sea, red invaders, yellow sighting pins
+   COLOUR deep forest housing, sea blue board, biome greens and ochres, alien red, sighting yellow, OneSTOP teal used sparingly
+   TYPE Fredoka display + Nunito text
+   LAYOUT one phone-screen column: header, species bar, map, status, tools; same centred column on a laptop */
+:root{color-scheme:dark;--bg:#0f2a1d;--panel:#173d2a;--line:#2b5a41;--ink:#eef6ea;--mut:#a9c2ae;--red:#ff4d6d;--yel:#ffd23f;--ok:#5ee08a;--os:#2bb5c4;--sea:#1b6a93}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+a{color:var(--os)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="alien"><path d="M-3-8-5-13M3-8 5-13" stroke="#7a0f25" stroke-width="1.4" stroke-linecap="round"/><circle cx="-5" cy="-13.5" r="1.8" fill="#ffd23f" stroke="#7a0f25" stroke-width=".6"/><circle cx="5" cy="-13.5" r="1.8" fill="#ffd23f" stroke="#7a0f25" stroke-width=".6"/><path d="M-8.5 4C-9.5-3-6-9 0-9S9.5-3 8.5 4C8 6.5 5 7 0 7S-8 6.5-8.5 4Z" fill="#ff4d6d" stroke="#7a0f25" stroke-width="1.2"/><path d="M-5.5-4.5C-5-6.5-3-7.8-.8-8" stroke="#ffb3c1" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cy="-1.5" r="3.9" fill="#fff" stroke="#7a0f25" stroke-width=".6"/><circle cx=".7" cy="-1.1" r="1.9" fill="#2a0a12"/><circle cx="1.3" cy="-1.8" r=".6" fill="#fff"/><circle cx="-5.3" cy="3" r="1" fill="#ffb3c1"/><circle cx="5.4" cy="1.6" r=".8" fill="#ffb3c1"/><path d="M-2.6 4.4q2.6 1.6 5.2 0" stroke="#7a0f25" stroke-width="1" fill="none" stroke-linecap="round"/></g>
+<g id="pin"><path d="M0 0C-4-5-5-7-5-9a5 5 0 0 1 10 0c0 2-1 4-5 9Z" fill="#ffd23f" stroke="#5a4500" stroke-width="1"/><circle cy="-9" r="1.8" fill="#5a4500"/></g>
+<g id="tick"><circle r="7.5" fill="#5ee08a" stroke="#0f4d2a" stroke-width="1.2"/><path d="M-3.5 0 -1 2.8 3.8-2.6" stroke="#0f4d2a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="ring"><circle r="10" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 3"/></g>
+<g id="pine"><path d="M0-8 5 1H-5Z" fill="#1c4f36"/><path d="M0-5 6 4H-6Z" fill="#183f2b"/><rect x="-.9" y="4" width="1.8" height="2.5" fill="#5b3a22"/></g>
+<g id="oak"><circle cy="-3" r="5" fill="#3f8f45"/><circle cx="-2" cy="-4.5" r="2" fill="#5aa95a"/><rect x="-1" y="1.5" width="2" height="4" fill="#6b4a2c"/></g>
+<g id="olive"><circle cy="-3" r="4.5" fill="#8a9a5b"/><circle cx="1.5" cy="-4.5" r="1.8" fill="#a6b574"/><path d="M0 1v5" stroke="#6b4a2c" stroke-width="1.6"/></g>
+<g id="peak"><path d="M-9 5-2-6 1-2 3-5 9 5Z" fill="#9aa9b6"/><path d="M-2-6 0-2.8-1.5-2-3.6-3.3Z M3-5 4.6-2.6 3.4-2.2 2.2-3.4Z" fill="#fff"/></g>
+<g id="field"><path d="M-8-3h16M-9 1h18M-8 5h16" stroke="#93a83f" stroke-width="1.3"/></g>
+<g id="house"><path d="M-5 0 0-5 5 0Z" fill="#c0503f"/><rect x="-3.8" y="0" width="7.6" height="5" fill="#f6efe3"/><rect x="-1" y="2" width="2" height="3" fill="#6d4b33"/></g>
+<g id="tower"><rect x="-6" y="-2" width="12" height="8" fill="#f6efe3" stroke="#6d5a49" stroke-width=".8"/><rect x="-2.5" y="-9" width="5" height="8" fill="#f6efe3" stroke="#6d5a49" stroke-width=".8"/><path d="M-3.5-9 0-13 3.5-9Z" fill="#c0503f"/><rect x="-1" y="2" width="2" height="4" fill="#6d4b33"/></g>
+<clipPath id="hAbd"><ellipse cx="24" cy="4" rx="20" ry="12"/></clipPath>
+<clipPath id="rTail"><path d="M20-4C30-14 46-12 48 0 49 7 43 9 40 5 36-1 28-1 22 4Z"/></clipPath>
+<g id="sp-train"><path d="M-8 6-22 26M-2 8-6 28M6 7 22 25" stroke="#3b2a55" stroke-width="3" stroke-linecap="round"/><path d="M14 0C24-14 34-8 40 4" stroke="#3b2a55" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="6" cy="0" rx="26" ry="11" fill="#7a4fb8"/><g fill="#8ee05a"><circle cx="-2" cy="-4" r="3"/><circle cx="8" cy="2" r="2.5"/><circle cx="17" cy="-3" r="2.8"/><circle cx="24" cy="3" r="2"/></g><path d="M-6-9C4-18 22-16 30-6" stroke="#c9b3f0" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="-22" cy="-1" r="10" fill="#8a5fc8"/><circle cx="-25" cy="-3" r="3.4" fill="#fff"/><circle cx="-26" cy="-3" r="1.7" fill="#1a1028"/><path d="M-26-10q-6-14-16-12M-20-10q2-14 10-18" stroke="#3b2a55" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M-30 4q4 3 8 0" stroke="#3b2a55" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>
+<g id="sp-hornet"><ellipse cx="6" cy="-19" rx="21" ry="7" fill="#d6ecf7" stroke="#7aa3b8" stroke-width="1.2" opacity=".9" transform="rotate(-18 6 -19)"/><ellipse cx="13" cy="-14" rx="17" ry="6" fill="#e6f3fa" stroke="#7aa3b8" stroke-width="1.2" opacity=".9" transform="rotate(-6 13 -14)"/><path d="M-10 8l-7 14M-3 10l-2 16M3 10l7 15" stroke="#2a1a10" stroke-width="2.8" stroke-linecap="round"/><path d="M-17 22l-3 5M-5 26l-1 5M10 25l3 4" stroke="#f2c230" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="24" cy="4" rx="20" ry="12" fill="#2a1c12"/><g clip-path="url(#hAbd)"><path d="M14-10v30M21-10v30" stroke="#a8701c" stroke-width=".9"/><path d="M28-10v30" stroke="#a8701c" stroke-width=".9"/><rect x="33" y="-10" width="8" height="30" fill="#f0a020"/></g><ellipse cx="-4" cy="2" rx="11" ry="10" fill="#1e140d"/><circle cx="-19" cy="5" r="8" fill="#1e140d"/><path d="M-26 7a7.5 7.5 0 0 0 10 5l-1-6Z" fill="#f0a020"/><ellipse cx="-19" cy="2" rx="3" ry="4.5" fill="#4a3424"/><circle cx="-20" cy="0" r="1" fill="#fff"/><path d="M-22-2q-6-10-15-10" stroke="#1e140d" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+<g id="sp-popillia"><path d="M-12-6l-14-8M-13 4l-17 2M-11 14l-13 13M12-6l14-8M13 4l17 2M11 14l13 13" stroke="#2f4f2a" stroke-width="2.8" stroke-linecap="round"/><path d="M0-6C-14-6-16 4-15 16S-8 34 0 34 15 28 15 16 14-6 0-6Z" fill="#c0702e"/><path d="M0-6V34" stroke="#7a3f14" stroke-width="1.5"/><path d="M-8 0q-3 10 0 22M8 0q3 10 0 22" stroke="#e7a464" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M-12-6q0-12 12-12t12 12Z" fill="#1f9a63"/><path d="M-6-12q6-4 12 0" stroke="#7fe0b0" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cy="-21" rx="7" ry="5" fill="#16804f"/><path d="M-4-25l-5-6M4-25l5-6" stroke="#2f4f2a" stroke-width="1.6" stroke-linecap="round"/><g fill="#fff" stroke="#c9c9c9" stroke-width=".5"><circle cx="-15.5" cy="6" r="2.3"/><circle cx="-16" cy="11" r="2.3"/><circle cx="-16" cy="16" r="2.3"/><circle cx="-15" cy="21" r="2.3"/><circle cx="-13" cy="26" r="2.3"/><circle cx="15.5" cy="6" r="2.3"/><circle cx="16" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="15" cy="21" r="2.3"/><circle cx="13" cy="26" r="2.3"/><circle cx="-4" cy="35" r="2.3"/><circle cx="4" cy="35" r="2.3"/></g></g>
+<g id="sp-aedes"><ellipse cx="12" cy="-13" rx="21" ry="4.5" fill="#dfeef5" stroke="#9bb" stroke-width="1" opacity=".9" transform="rotate(-12 12 -13)"/><g fill="none" stroke-linecap="round"><path d="M-6 4-20 20-32 38M0 6-2 24-8 42M6 5 18 22 34 38" stroke="#111" stroke-width="2.2"/><path d="M-6 4-20 20-32 38M0 6-2 24-8 42M6 5 18 22 34 38" stroke="#fff" stroke-width="2.2" stroke-dasharray="2.5 4"/></g><path d="M4 0C14-4 34-2 43 6 34 10 14 10 4 6Z" fill="#111"/><path d="M12-1v9M20-1.5v10M28-.5v9M36 2v6" stroke="#fff" stroke-width="1.6"/><ellipse cx="-4" cy="0" rx="9" ry="8" fill="#151515"/><path d="M-10-5q6-5 12-1" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="3" r="5" fill="#151515"/><circle cx="-16" cy="2" r="2.6" fill="#3a3a3a"/><path d="M-19 5-37 14" stroke="#111" stroke-width="1.8" stroke-linecap="round"/><path d="M-19 3-27 4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></g>
+<g id="sp-racc"><path d="M20-4C30-14 46-12 48 0 49 7 43 9 40 5 36-1 28-1 22 4Z" fill="#9a948d"/><g clip-path="url(#rTail)" stroke="#2b2826" stroke-width="4.5"><path d="M28-14l4 22M36-14l4 22M44-12l3 22"/></g><path d="M-8 12v18M0 14v16M14 14v16M22 10v18" stroke="#3a3632" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="6" cy="4" rx="22" ry="14" fill="#a19b94"/><path d="M-10 12q16 8 32 0" stroke="#c9c3bb" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-30-14l-1-9 7 6ZM-18-15l2-9 4 8Z" fill="#6e6a65" stroke="#f3f0ea" stroke-width="1"/><ellipse cx="-22" cy="-4" rx="13" ry="10" fill="#aca69f"/><path d="M-32 0-44 4-32 7Z" fill="#d9d3cb"/><path d="M-36-2c5-4 12-5 19-3l1 6c-7 2-14 2-20-1Z" fill="#232120"/><path d="M-35-6c5-3 12-5 18-4" stroke="#f3f0ea" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-27" cy="-1" r="1.8" fill="#fff"/><circle cx="-27.4" cy="-1" r="1" fill="#000"/><circle cx="-44" cy="4" r="2.2" fill="#1a1a1a"/></g>
+<g id="sp-harl"><path d="M-18 0l-12-4M-20 12l-12 4M-14 24l-10 10M18 0l12-4M20 12l12 4M14 24l10 10" stroke="#111" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="0" cy="10" rx="23" ry="22" fill="#e8571e"/><ellipse cx="-9" cy="2" rx="8" ry="5" fill="#ff9a62" opacity=".7"/><path d="M0-12V32" stroke="#8a2a08" stroke-width="1.4"/><g fill="#141414"><circle cx="-12" cy="0" r="3.4"/><circle cx="-16" cy="12" r="3.4"/><circle cx="-8" cy="18" r="3.4"/><circle cx="-10" cy="27" r="3"/><circle cx="-4" cy="6" r="2.8"/><circle cx="12" cy="0" r="3.4"/><circle cx="16" cy="12" r="3.4"/><circle cx="8" cy="18" r="3.4"/><circle cx="10" cy="27" r="3"/><circle cx="4" cy="6" r="2.8"/></g><ellipse cy="-21" rx="7.5" ry="4.5" fill="#141414"/><circle cx="-3.5" cy="-22" r="1.6" fill="#f4efe6"/><circle cx="3.5" cy="-22" r="1.6" fill="#f4efe6"/><path d="M-17-11q2-10 17-10t17 10Z" fill="#f4efe6"/><path d="M-9-12-9-19-4-15 0-19 4-15 9-19 9-12 5-12 5-15 0-11-5-15-5-12Z" fill="#141414"/></g>
+<g id="rwl"><path d="M0 0q9-2 16-9M4-1l1-8M8-3l3-7M12-6l6-2M5 0l3 5M10-2l6 3" stroke="#5f9e3c" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+<g id="sp-ambrosia"><path d="M0 46V-30" stroke="#5c8a3a" stroke-width="3.2"/><path d="M0 12-10-18" stroke="#5c8a3a" stroke-width="2.4"/><use href="#rwl" transform="translate(0 36) scale(1.5)"/><use href="#rwl" transform="translate(0 30) scale(-1.5 1.5)"/><use href="#rwl" transform="translate(0 16) scale(1.2)"/><use href="#rwl" transform="translate(0 10) scale(-1.2 1.2)"/><use href="#rwl" transform="translate(0 -4) scale(.9)"/><use href="#rwl" transform="translate(-4 0) scale(-.9 .9)"/><g fill="#c8c94a" stroke="#7d7d22" stroke-width=".7"><circle cy="-32" r="2.4"/><circle cy="-37" r="2.3"/><circle cy="-42" r="2.1"/><circle cy="-46" r="1.8"/><circle cx="-10" cy="-20" r="2.2"/><circle cx="-11" cy="-25" r="2"/><circle cx="-12" cy="-30" r="1.8"/></g></g>
+<g id="balf"><path d="M0-4v5" stroke="#6a8a3a" stroke-width="1.4"/><path d="M-6 3q-3 10 5 15 10-1 9-12-2-5-6-4-5-3-8 1Z" fill="#e06aa8" stroke="#a83a76" stroke-width="1"/><path d="M-2 8q3 3 7 1" stroke="#f7c2df" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<g id="sp-balsam"><path d="M0 46C-3 22 3 2 0-32" stroke="#b0405a" stroke-width="4.2" fill="none"/><path d="M0 24q-22-6-34 2 14 8 34-2ZM1 8q22-6 32 2-14 8-32-2ZM0-10q-18-6-28 1 12 7 28-1Z" fill="#4f9a45"/><path d="M0 24-30 25M1 8 29 9M0-10-24-9" stroke="#3a7a32" stroke-width="1"/><use href="#balf" transform="translate(-10 -30) rotate(10)"/><use href="#balf" transform="translate(9 -26) rotate(-12)"/><use href="#balf" transform="translate(-3 -44) scale(.8)"/></g>
+<g id="kl"><path d="M0-7V7Q-12 11-21 3-24 1-28 0-24-1-21-3-12-11 0-7Z" fill="#5aa64a" stroke="#3c7a32" stroke-width="1"/><path d="M0 0H-24" stroke="#3c7a32" stroke-width=".9"/></g>
+<g id="sp-knot"><path d="M-4 46 2 24-3 4 3-16-1-36" stroke="#5a8f3e" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M-4 46 2 24-3 4 3-16-1-36" stroke="#b8453a" stroke-width="3" stroke-dasharray="1 4" fill="none"/><g fill="#7aa85a"><circle cx="2" cy="24" r="3"/><circle cx="-3" cy="4" r="3"/><circle cx="3" cy="-16" r="3"/></g><use href="#kl" transform="translate(1 24) scale(1.1)"/><use href="#kl" transform="translate(-2 4) scale(-1.1 1.1)"/><use href="#kl" transform="translate(2 -16) scale(.9)"/><g fill="#f3ecd0" stroke="#cbbf8f" stroke-width=".5"><circle cx="8" cy="0" r="1.8"/><circle cx="11" cy="-3" r="1.8"/><circle cx="14" cy="-6" r="1.8"/><circle cx="17" cy="-9" r="1.6"/><circle cx="10" cy="2" r="1.6"/><circle cx="-8" cy="-20" r="1.8"/><circle cx="-11" cy="-23" r="1.8"/><circle cx="-14" cy="-27" r="1.6"/><circle cx="-6" cy="-24" r="1.6"/></g></g>
+<g id="sp-nzf"><path d="M-46 8C-32-4-10 6 8-2S36-12 46-4C38 2 22 4 6 11S-30 16-46 8Z" fill="#e2c891"/><path d="M-41 8C-29-1-10 7 8 0S34-8 41-4C34 0 21 2 6 8S-28 12-41 8Z" fill="#5c3b4b"/><g fill="#9b7a5a"><circle cx="-30" cy="11" r=".9"/><circle cx="-12" cy="11" r=".9"/><circle cx="6" cy="9" r=".9"/><circle cx="24" cy="2" r=".9"/><circle cx="-20" cy="2" r=".9"/><circle cx="14" cy="-5" r=".9"/><circle cx="34" cy="-6" r=".9"/></g><path d="M-30 4C-18 0-6 6 8 1S28-6 36-5" stroke="#8b6a7a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/></g>
+<g id="sp-obama"><path d="M-42 4C-32-12 10-17 37-4 43-1 43 3 37 6 10 19-32 17-42 4Z" fill="#b9a07c"/><path d="M-38 4C-29-9 10-14 35-3 39-1 39 2 35 4 10 15-29 14-38 4Z" fill="#3a2a20"/><path d="M-32 3C-12-4 14-4 35 0M-30 6C-10 2 14 2 34 3M-28 1C-10-8 12-8 30-4" stroke="#5a4331" stroke-width="1" fill="none"/><path d="M-26-2C-14-7 4-9 18-7" stroke="#7b6450" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<pattern id="waves" width="24" height="14" patternUnits="userSpaceOnUse"><path d="M2 8q3-3 6 0t6 0" stroke="#5fa8d3" stroke-width="1.1" fill="none" opacity=".35"/></pattern>
+</defs></svg>
+
+<style>
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:27px;font-weight:700}
+.top .sub{font-size:13px;color:var(--mut)}
+.top .grow{flex:1}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px}
+.sp{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 12px}
+.sp .nm{flex:1;line-height:1.2}
+.sp b{font-family:Fredoka,sans-serif;font-weight:600;font-size:19px;display:block}
+.sp i{font-size:13px;color:var(--mut)}
+.tog{min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:0 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.spic{width:48px;height:48px;flex:none;background:#f6efe3;border-radius:12px;padding:2px}
+@media(max-width:420px){.top>svg{display:none}.top h1{font-size:24px}}
+.tog[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#2a2000}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="mag"><circle r="8.5" fill="#f6efe3" stroke="#40584b" stroke-width="1.2"/><circle cx="-1.2" cy="-1.2" r="3.6" fill="none" stroke="#40584b" stroke-width="1.8"/><path d="M1.5 1.5 4.6 4.6" stroke="#40584b" stroke-width="2.2" stroke-linecap="round"/></g>
+<g id="magr"><circle r="8.5" fill="#ffe1e7" stroke="#a3122f" stroke-width="1.2"/><circle cx="-1.2" cy="-1.2" r="3.6" fill="none" stroke="#a3122f" stroke-width="1.8"/><path d="M1.5 1.5 4.6 4.6" stroke="#a3122f" stroke-width="2.2" stroke-linecap="round"/></g>
+<g id="shield"><path d="M0-9 8-6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-5Z" fill="#5ee08a" stroke="#0f4d2a" stroke-width="1.2"/><path d="M-3.5 0-1 2.6 3.6-2.4" stroke="#0f4d2a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="cross"><circle r="8" fill="#a3122f" stroke="#fff" stroke-width="1.2"/><path d="M-3.5-3.5 3.5 3.5M3.5-3.5-3.5 3.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>
+<g id="sent"><rect x="-6" y="-4.5" width="12" height="9" rx="2" fill="#2bb5c4" stroke="#06343a" stroke-width="1"/><circle r="2.8" fill="#06343a"/><circle r="1.2" fill="#9ff0f8"/><path d="M-2-4.5-1-7h2l1 2.5" fill="#2bb5c4" stroke="#06343a" stroke-width="1"/></g>
+<g id="cpm"><rect x="-8" y="-3" width="16" height="6" rx="1.5" fill="#fff" stroke="#3a2a00" stroke-width="1"/><path d="M-5-3-1 3M1-3 5 3" stroke="#e8251a" stroke-width="2.4"/></g>
+<g id="site"><circle r="6.5" fill="#1d6b3f" stroke="#fff" stroke-width="1.2"/><path d="M0-4.3 1.2-1.4 4.3-1.3 1.9.6 2.7 3.6 0 1.9-2.7 3.6-1.9.6-4.3-1.3-1.2-1.4Z" fill="#ffd23f"/></g>
+<g id="hide"><circle r="7.5" fill="#2a1f3d" stroke="#fff" stroke-width="1"/><path d="M-4.5 0q4.5-4.5 9 0q-4.5 4.5-9 0Z" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M-5 5 5-5" stroke="#fff" stroke-width="1.4"/></g>
+</defs></svg>
+<div class="app" id="app">
+<header class="top">
+  <svg width="40" height="40" viewBox="-12 -16 24 26" aria-hidden="true"><use href="#alien"/></svg>
+  <button class="grow tbtn" id="bCar" aria-label="Your career"><h1>Invasive Aliens</h1><div class="sub" id="dayl">Field Surveyor</div></button>
+  <button class="ib" id="bBoard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg></button>
+  <button class="ib" id="bGuide" aria-label="Field guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0Z"/><path d="M20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0Z"/></svg></button>
+  <button class="ib" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.5a2.8 2.8 0 1 1 3.8 2.6c-.8.3-1.1.9-1.1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+</header>
+<style>
+.mode{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.mode button{min-height:38px;border:0;border-radius:9px;background:transparent;font-weight:800;font-size:14px}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mode button.inv[aria-pressed=true]{background:var(--red);color:#2a0a12}
+</style>
+<div class="mode" role="group" aria-label="Role"><button id="mM" aria-pressed="true">Manager</button><button id="mI" class="inv" aria-pressed="false">Invader</button><button id="mX" aria-pressed="false" style="padding:0 12px">More</button></div>
+<div class="sp"><svg class="spic" viewBox="-50 -50 100 100" aria-hidden="true"><use id="spUse" href="#sp-hornet"/></svg><div class="nm"><b id="spName">Asian hornet</b><i id="spLatin">Vespa velutina</i></div><button class="tog" id="bHab" aria-pressed="false">Habitat</button><button class="tog" id="bZoom" aria-pressed="false">Zoom</button></div>
+<style>
+.board{flex:1;min-height:200px;position:relative;overflow:hidden;border-radius:16px;background:var(--sea)}
+.board>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.board.zoom{overflow:auto;overscroll-behavior:contain}
+.board.zoom>svg{position:static;display:block;width:250%;height:auto}
+.hx{cursor:pointer}
+.hx polygon{stroke:#24513b;stroke-width:1.2}
+.hx:hover polygon{filter:brightness(1.15)}
+.hx.prot polygon{stroke:var(--ok);stroke-width:2.6}
+.sel{fill:none;stroke:var(--yel);stroke-width:3.5;pointer-events:none}
+.rv{fill:none;stroke:#4fb3ea;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.lbl{display:none;font:700 8px Nunito,sans-serif;fill:#183326;paint-order:stroke;stroke:#f6efe3;stroke-width:2.5px;pointer-events:none}
+.zoom .lbl{display:block}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.miss{stroke:var(--red);stroke-width:2.2;fill:none;stroke-dasharray:4 3}
+.spot{stroke:var(--red);stroke-width:2.6;fill:none}
+</style>
+<button class="evb" id="evb"></button>
+<div class="board" id="board"><svg id="map" role="img" aria-label="Hex map of Europe"></svg></div>
+<style>
+.insp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:118px}
+.insp h3{font-size:17px;margin:0 0 2px}
+.insp .meta{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.suit{display:inline-block;width:70px;height:7px;border-radius:4px;background:#2b5a41;overflow:hidden;vertical-align:middle}
+.suit i{display:block;height:100%;background:var(--red)}
+.hist{font-size:13px;margin:4px 0 6px;padding:0;list-style:none;color:var(--ink)}
+.hist li::before{content:"· ";color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.act{min-height:44px;border-radius:11px;border:2px solid var(--line);background:#1f4a34;padding:2px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.1;flex:1 1 92px}
+.act b{font-size:14px}
+.act small{font-size:12px;color:var(--mut)}
+.act:disabled{opacity:.4;cursor:default}
+.act.hot{border-color:var(--yel)}
+.keyrow{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mut);margin-top:4px}
+.keyrow span{display:inline-flex;align-items:center;gap:4px}
+.keyrow svg{width:17px;height:17px}
+.st{display:flex;align-items:center;gap:10px}
+.wk{font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;white-space:nowrap}
+.eff{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap}
+.ebar{flex:1;max-width:120px;height:10px;border-radius:5px;background:#2b5a41;overflow:hidden}
+.ebar i{display:block;height:100%;background:var(--yel);border-radius:5px}
+.end{min-height:46px;border-radius:12px;border:0;background:var(--yel);color:#2a2000;font-weight:800;padding:0 16px;white-space:nowrap}
+.msg{font-size:14px;color:var(--mut);line-height:1.3}
+.inp{font:600 16px Nunito,sans-serif;min-height:46px;width:9em;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;text-transform:uppercase;letter-spacing:.1em}
+.code{font-family:Fredoka,sans-serif;font-size:40px;letter-spacing:.15em;color:var(--yel)}
+.tbtn{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.tbtn .sub{color:var(--yel);font-weight:700}
+.evb{display:block;width:100%;text-align:left;border:1px solid #6b5a12;background:#3a3410;color:#fff4c2;border-radius:12px;padding:7px 12px;font-size:13px;line-height:1.3;min-height:36px}
+.evb b{color:var(--yel)}
+.coach{display:flex;gap:10px;align-items:center;background:var(--os);color:#06262a;border-radius:12px;padding:8px 10px 8px 12px;font-size:14px;font-weight:700;line-height:1.3}
+.coach[hidden]{display:none}
+.coach button{border:0;background:#06262a;color:#fff;border-radius:9px;min-height:36px;padding:0 12px;font-weight:800;flex:none}
+.undo{min-height:46px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:800;padding:0 12px}
+.undo[hidden]{display:none}
+.zp{fill:rgba(255,210,63,.28);stroke:var(--yel);stroke-width:1.6;stroke-dasharray:3 3}
+.zn{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:1;stroke-dasharray:2 3}
+.sitenote{font-size:13px;color:var(--yel);margin:4px 0}
+.brand{font-size:12px;color:var(--mut);text-align:center}
+.brand b{color:var(--os);font-weight:800}
+</style>
+<div class="coach" id="coach" hidden></div>
+<div class="insp" id="insp" aria-live="polite"></div>
+<div class="st"><div class="wk" id="wk">Mon</div><div class="eff"><span id="effn">8 effort</span><div class="ebar"><i id="pips"></i></div></div><button class="undo" id="bUndo" hidden>Undo</button><button class="end" id="bEnd">End turn</button></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="brand">A <b>OneSTOP</b> game · real species, real introduction points</div>
+</div>
+<style>
+.sheet{position:fixed;inset:0;background:rgba(5,18,11,.72);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+.sheet.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;width:100%;max-width:560px;max-height:min(88%,820px);overflow:auto;padding:22px clamp(16px,4vw,28px) 24px}
+.card h2{font-size:32px;margin-bottom:6px}
+.card h3{font-size:20px;margin:18px 0 6px}
+.card p{margin:6px 0}
+.x{float:right;margin:-6px -6px 0 8px}
+.big{font-family:Fredoka,sans-serif;font-size:clamp(40px,11vw,56px);font-weight:700;line-height:1}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.nums div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.nums b{font-family:Fredoka,sans-serif;font-size:28px;display:block;line-height:1.1}
+.nums span{font-size:13px;color:var(--mut)}
+pre.share{background:var(--bg);border-radius:14px;padding:12px 14px;font:15px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:46px;border-radius:12px;border:2px solid var(--line);background:transparent;padding:0 18px;font-weight:800}
+.btn.p{background:var(--yel);border-color:var(--yel);color:#2a2000}
+.lesson{border-left:4px solid var(--yel);padding:4px 0 4px 12px;margin:14px 0}
+.real{background:var(--bg);border-radius:16px;padding:14px 16px;margin-top:14px}
+.real a{font-weight:800}
+.rel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.pic{width:96px;height:96px;background:#f6efe3;border-radius:18px;padding:4px;flex:none}
+.lb{list-style:none;padding:0;margin:8px 0}
+.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.lb li.me{color:var(--yel)}
+.lb b{white-space:nowrap;font-size:14px}
+.scd .pic{width:72px;height:72px;float:right;margin:0 0 6px 8px;border-radius:14px}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:8px;padding:2px 8px;background:var(--os);color:#06262a}
+.tag.sc{background:var(--line);color:var(--ink)}
+.steps{padding-left:22px}.steps li{margin:8px 0}
+.gl{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.scd{background:var(--bg);border-radius:16px;padding:14px}
+.scd h3{margin:0}
+.scd .lat{font-size:13px;color:var(--mut);font-style:italic}
+.scd p{font-size:14px}
+.scd.lock{opacity:.6}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;font-size:13px;color:var(--mut);margin:8px 0;align-items:center}
+.bars i{display:block;height:8px;border-radius:4px;background:var(--red)}
+.fine{font-size:13px;color:var(--mut);margin-top:16px}
+textarea.cp{width:100%;min-height:120px;font:15px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.xpline{color:var(--yel);font-weight:800;margin:4px 0}
+.bar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--yel)}
+.mini{width:100%;max-width:340px;display:block;margin:6px auto;background:var(--sea);border-radius:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.bdg{background:var(--bg);border-radius:12px;padding:10px;opacity:.45;line-height:1.25}
+.bdg.on{opacity:1;outline:2px solid var(--yel)}
+.bdg b{display:block;font-size:14px}.bdg small{font-size:12px;color:var(--mut)}
+.brief{padding-left:20px;margin:8px 0}.brief li{margin:6px 0}
+</style>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+<script>
+{
+//GEO-START
+const LAND=[
+[[-5.6,36],[-6.3,36.8],[-7.4,37.2],[-8.9,37],[-8.8,38.7],[-9.5,38.8],[-8.9,40.2],[-8.7,42],[-9.3,43],[-8,43.7],[-5.8,43.6],[-3,43.4],[-1.8,43.4],[-1.3,44.5],[-1.2,46],[-2.2,47.1],[-4.5,47.9],[-4.7,48.5],[-3,48.8],[-1.6,48.7],[-1.9,49.7],[-1.2,49.4],[.2,49.5],[1.5,50.2],[1.6,50.9],[2.5,51.1],[3.6,51.4],[4,52],[4.7,52.9],[5.3,53.4],[7,53.6],[8.6,53.9],[8.6,54.9],[8.1,55.5],[8.2,56.8],[10.5,57.7],[10.5,57],[10.2,56],[10.9,55],[10.9,54],[12.5,54.4],[14.2,53.9],[16,54.3],[18.5,54.8],[19.6,54.4],[21.1,55.3],[21,56.5],[21.6,57.4],[23,57],[24.4,57.2],[24.3,58.3],[23.5,58.6],[23.5,59.2],[25.5,59.6],[28,59.5],[29,60.2],[26.5,60.4],[22.9,59.9],[21.4,60.9],[21.4,61.9],[21,63],[22.5,63.8],[24.5,64.9],[25.4,65.2],[24.6,65.8],[22,65.6],[21.3,64.4],[19,63.4],[17.4,62.3],[17.1,61],[18.9,60.1],[18.5,59.2],[16.5,57.9],[16.4,56.6],[14.4,56],[12.8,55.5],[12.9,56.5],[11.9,57.7],[11.3,59],[10.5,59.2],[9.8,59],[8,58.1],[6.6,58.1],[5.6,58.9],[5,60.5],[5,61.8],[6.2,62.6],[8.5,63.5],[10.5,64.4],[12.4,66],[14.5,67.8],[16,68.6],[18.5,69.8],[21.5,70.2],[25,71.1],[28,71],[31,70.3],[33.5,69.5],[33.5,46.2],[30.7,46.5],[29.7,45.3],[28.7,44.3],[28,43.2],[27.9,42],[28.9,41.3],[26.2,40.5],[26,40.8],[24,40.7],[22.9,40.6],[23,39.6],[22.6,38.9],[24,38.2],[23,37.9],[22.7,36.5],[21.7,36.9],[21.1,37.8],[21.3,38.4],[20.2,39.6],[19.4,40.4],[19.4,41.8],[18.5,42.4],[17,43.3],[15.9,43.6],[15.2,44.3],[13.9,44.8],[13.6,45.6],[12.3,45.3],[12.4,44.2],[13.6,43.5],[14.7,42.1],[16.1,41.4],[18.5,40.1],[17.9,40],[17.1,39.4],[16.5,38.4],[15.6,38],[15.8,39.7],[15,40.2],[14,40.8],[12.4,41.6],[11,42.5],[10.5,43.4],[8.8,44.4],[7.5,43.8],[6.5,43.1],[4.8,43.4],[3.1,43.1],[3.2,42.4],[3.2,41.9],[2.1,41.3],[.9,40.9],[-.3,39.5],[.2,38.8],[-.7,37.6],[-2.1,36.7],[-4.4,36.7]],
+[[-5.7,50.1],[-3,50.6],[-1,50.8],[1.4,51.2],[1.7,52.6],[.3,53.4],[-.1,54.3],[-1.6,55.6],[-2.1,57.1],[-1.8,57.6],[-3.3,58.6],[-5,58.6],[-5.7,57],[-5.6,56],[-4.9,55],[-3.1,54.9],[-3.4,54.3],[-3,53.4],[-4.6,53.3],[-4.2,52.3],[-5.3,51.8],[-3,51.5],[-4.3,51.2]],
+[[-6,52.2],[-6.1,53.5],[-5.6,54.5],[-6.2,55.2],[-7.3,55.4],[-8.5,55],[-8.6,54.3],[-10,54.2],[-9.9,53.4],[-9.4,52.6],[-10.4,51.9],[-9.6,51.5],[-8,51.8]],
+[[8.6,41.4],[9.6,42],[9.4,43],[8.6,42.4]],[[8.4,39],[9.6,39.2],[9.8,41],[8.2,40.9]],[[12.4,38],[15.6,38.3],[15.1,36.7],[12.4,37.6]],
+[[23.5,35.3],[26.3,35.2],[24,35.6]],[[10,55.2],[12.6,55.7],[12.2,56.1],[10.5,55.6]]];
+const RIVERS=[[[7.6,47.6],[8.4,49],[8.3,50],[7.6,50.4],[6.9,50.9],[6.8,51.4],[6.1,51.9],[4.5,51.9]],
+[[8.5,48],[10,48.4],[12.1,49],[13.4,48.6],[16.4,48.2],[17.1,48.1],[18.9,47.8],[19,47.5],[18.9,45.8],[20.5,44.8],[22.5,44.6],[24,43.7],[26,43.9],[28,44.1],[29.6,45.2]],
+[[6.1,46.2],[4.8,45.75],[4.8,44],[4.6,43.4]],[[4,45],[3,47],[1.9,47.9],[.7,47.4],[-1.55,47.2],[-2.2,47.3]],
+[[14.4,50.1],[13.7,51.05],[11.6,52.1],[10,53.55],[8.8,53.9]],[[7.7,45.05],[9.2,45.1],[10.5,45],[11.6,44.9],[12.4,44.95]],
+[[19.9,50.05],[21,52.2],[18.6,53],[18.8,54.35]],[[-1.9,51.7],[-.1,51.5],[.6,51.5]],[[4,48.3],[2.35,48.85],[1.1,49.4],[.2,49.45]],
+[[-3.5,43],[-.9,41.65],[.8,40.7]],[[-2,40.4],[-4,39.9],[-9.1,38.7]],[[-3.8,37.9],[-6,37.4],[-6.4,36.8]],[[30.5,50.45],[31.5,48.5],[33,47.5]]];
+const CITIES=[['London',-.1,51.5,1],['Paris',2.35,48.85,1],['Madrid',-3.7,40.4,1],['Lisbon',-9.1,38.7,1],['Barcelona',2.2,41.4,1],['Rome',12.5,41.9,1],['Milan',9.2,45.5,0],['Berlin',13.4,52.5,1],['Hamburg',10,53.55,0],['Munich',11.6,48.1,0],['Vienna',16.4,48.2,1],['Warsaw',21,52.2,1],['Prague',14.4,50.1,0],['Budapest',19,47.5,1],['Bucharest',26.1,44.4,1],['Athens',23.7,37.95,1],['Stockholm',18.1,59.3,1],['Oslo',10.75,59.9,1],['Helsinki',24.9,60.2,1],['Copenhagen',12.6,55.7,0],['Rotterdam',4.5,51.9,1],['Brussels',4.35,50.85,0],['Dublin',-6.3,53.35,1],['Edinburgh',-3.2,55.95,0],['Lyon',4.85,45.75,0],['Marseille',5.4,43.3,0],['Bordeaux',-.6,44.85,0],['Genoa',8.9,44.4,0],['Belgrade',20.5,44.8,0],['Sofia',23.3,42.7,0],['Kyiv',30.5,50.45,1],['Riga',24.1,56.95,0],['Seville',-6,37.4,0],['Naples',14.25,40.85,0],['Frankfurt',8.68,50.11,0],['Zurich',8.54,47.37,0],['Belfast',-5.93,54.6,0],['Nantes',-1.55,47.2,0]];
+const C=20,R=30,N=C*R,KX=.643,HW=44*KX/C,HR=HW/Math.sqrt(3),VS=1.5*HR;
+const hx=i=>HW*(i%C+.5+.5*(Math.floor(i/C)&1)),hy=i=>HR+VS*Math.floor(i/C);
+const lonOf=i=>hx(i)/KX-11,latOf=i=>71.8-hy(i);
+const toXY=(lon,lat)=>[(lon+11)*KX,71.8-lat];
+function inPoly(x,y,p){let o=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+const NB=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++){const d=r&1?[[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]];NB.push(d.map(([a,b])=>[c+a,r+b]).filter(([x,y])=>x>=0&&x<C&&y>=0&&y<R).map(([x,y])=>y*C+x))}
+function nearest(lon,lat){const[x,y]=toXY(lon,lat);let b=0,bd=1e9;for(let i=0;i<N;i++){const d=Math.hypot(hx(i)-x,hy(i)-y);if(d<bd){bd=d;b=i}}return b}
+function segD(px,py,[ax,ay],[bx,by]){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function biome(lon,lat){
+ if((lat>45.5&&lat<47.8&&lon>6&&lon<15.5)||(lat>42.3&&lat<43.2&&lon>-1.5&&lon<2.8)||(lat>45&&lat<49.6&&lon>22.5&&lon<26.5&&Math.abs(lat-(47.3+(lon-24)*.1))<1.3)||(lat>60.5&&lon<12+(lat-60)*.6))return'alp';
+ if(lat>60||(lat>58.5&&lon>22))return'bor';
+ if(lon<3.3&&lat<43.8)return lon<-6&&lat>41.5?'atl':'med';
+ if(lat<41.5||(lat<44.2&&lon>-1&&lon<28&&!(lon>19&&lat>42.3)))return'med';
+ if((lon<8&&lat>=44)||(lon<12&&lat>51))return'atl';
+ return'cont'}
+const MAP=(()=>{const land=Array(N).fill(false),bio=Array(N).fill(''),river=Array(N).fill(false),city=Array(N).fill(null);
+ for(let i=0;i<N;i++){const lo=lonOf(i),la=latOf(i);land[i]=LAND.some(p=>inPoly(lo,la,p))}
+ CITIES.forEach(([n,lo,la,cap])=>{const i=nearest(lo,la);land[i]=true;city[i]={n,cap}});
+ for(let i=0;i<N;i++){if(!land[i])continue;bio[i]=biome(lonOf(i),latOf(i));
+  river[i]=RIVERS.some(rv=>rv.slice(1).some((p,k)=>segD(hx(i),hy(i),toXY(...rv[k]),toXY(...p))<HR*.55))}
+ return{land,bio,river,city}})();
+//GEO-END
+//LOGIC-START
+const TURNS=7,MEFF=5,COST={survey:1,vol:2,ctrl:2,sent:3,cp:3,dog:2,edna:2,grow:1,hitch:2,hide:1},BIO=['med','atl','cont','bor','alp'];
+const BNAME={med:'Mediterranean',atl:'Atlantic',cont:'Continental',bor:'Boreal',alp:'Alpine'};
+const NNSS='https://www.nonnativespecies.org/',DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],SITEW=2,UNDOABLE=['cp','sent','hide'];
+const EVENTS=[
+ {id:'calm',t:'A quiet year',d:'No special conditions this turn.'},
+ {id:'flood',t:'Floods',d:'Rivers burst their banks: spread into river hexes is doubled.',riv:2},
+ {id:'trade',t:'Freight boom',d:'Trade is surging: long-distance jumps are twice as likely, and hitch-hiking costs 1.',jump:2,hitch:1},
+ {id:'heat',t:'Heatwave',d:'A long, hot summer: spread is 40% faster.',rate:1.4},
+ {id:'cold',t:'Harsh winter',d:'A cold winter: spread is halved.',rate:.5},
+ {id:'media',t:'In the news',d:'The species is all over the news: public reports double, and so do mistaken ones.',rep:2,fake:2},
+ {id:'cut',t:'Budget cut',d:'Funding is cut: managers have 1 less effort this turn.',eff:-1},
+ {id:'grant',t:'Emergency grant',d:'New funding arrives: managers get 2 extra effort this turn.',eff:2},
+ {id:'vols',t:'Volunteer drive',d:'A citizen-science drive: volunteer campaigns cost 1 this turn.',vol:1},
+ {id:'border',t:'Border checks',d:'Inspections at ports and borders: no long-distance jumps this turn.',jump:0}];
+const SPECIES=[
+{id:'hornet',tgt:[28,38],ypt:2,name:'Asian hornet',latin:'Vespa velutina',app:null,rate:.2,jump:.08,det:.4,ctrl:.8,vis:1,b:{med:.8,atl:.85,cont:.45,bor:.05,alp:.1},rv:0,cy:.1,
+ native:'South-east Asia',spread:'Mated queens hitch rides in freight. In France it spread tens of kilometres a year.',why:'Hunts honeybees and other pollinators. Teams find nests by following foraging hornets home.',
+ entry:[{at:'south-west France',lon:.3,lat:44.4,real:'2004',txt:'The Asian hornet was first found in Europe here, probably carried in a shipment of pottery from China.'},{at:'Kent, England',lon:1.1,lat:51.2,txt:'A nest has been reported near Dover, just across the Channel from the French population.'}]},
+{id:'popillia',tgt:[38,47],ypt:2,name:'Japanese beetle',latin:'Popillia japonica',app:null,rate:.18,jump:.1,det:.5,ctrl:.6,vis:1,b:{med:.55,atl:.6,cont:.75,bor:.1,alp:.2},rv:.1,cy:.05,
+ native:'Japan',spread:'Adults hitchhike on vehicles, trains and planes; larvae travel in the soil of plants and turf.',why:'Adults strip the leaves of hundreds of plant species, and larvae eat grass roots. It is an EU priority pest.',
+ entry:[{at:'the Ticino valley near Milan',lon:8.7,lat:45.6,real:'2014',txt:'Japanese beetles were found here, the first population on mainland Europe.'},{at:'Basel, Switzerland',lon:7.6,lat:47.55,txt:'Beetles have been caught near a freight hub on the Rhine.'}]},
+{id:'aedes',tgt:[23,38],ypt:2,name:'Asian tiger mosquito',latin:'Aedes albopictus',app:null,rate:.17,jump:.14,det:.45,ctrl:.55,vis:.9,b:{med:.9,atl:.4,cont:.35,bor:0,alp:.05},rv:0,cy:.3,
+ native:'South-east Asia',spread:'Eggs travel in used tyres and lucky-bamboo shipments, and adults ride in cars along motorways.',why:'Bites by day and can transmit dengue and chikungunya. Breeds in any container of water.',
+ entry:[{at:'Genoa, Italy',lon:8.9,lat:44.4,real:'1990',txt:'Tiger mosquitoes reached Italy here, as eggs in a shipment of used tyres.'},{at:'Rotterdam',lon:4.5,lat:51.9,txt:'Mosquito eggs have turned up in a tyre yard near the port.'}]},
+{id:'racc',tgt:[33,42],ypt:4,name:'Raccoon',latin:'Procyon lotor',app:null,rate:.15,jump:.03,det:.5,ctrl:.85,vis:.9,b:{med:.4,atl:.6,cont:.8,bor:.3,alp:.3},rv:.2,cy:.1,
+ native:'North and Central America',spread:'Escaped and released animals founded wild populations that are still spreading across Europe.',why:'Raids nests and eats amphibians. It has been on the EU list of invasive alien species since 2016.',
+ entry:[{at:'Lake Edersee, Germany',lon:9,lat:51.15,real:'1934',txt:'Two pairs of raccoons were released here, the start of Europe\'s largest wild population.'}]},
+{id:'harl',tgt:[41,50],ypt:1,name:'Harlequin ladybird',latin:'Harmonia axyridis',app:null,rate:.19,jump:.12,det:.45,ctrl:.45,vis:1,b:{med:.6,atl:.8,cont:.8,bor:.35,alp:.3},rv:0,cy:.1,
+ native:'Central and East Asia',spread:'Sold as a biocontrol for aphids. It is a strong flier and also travels in produce.',why:'Outcompetes and eats native ladybirds. Once widespread it is practically impossible to remove.',
+ entry:[{at:'Belgium',lon:3.9,lat:51,real:'around 2001',txt:'Released for greenhouse pest control, it was established in the wild here.'}]},
+{id:'ambrosia',tgt:[25,49],ypt:3,name:'Common ragweed',latin:'Ambrosia artemisiifolia',app:'plant',rate:.18,jump:.1,det:.6,ctrl:.6,vis:1.1,b:{med:.6,atl:.45,cont:.9,bor:.05,alp:.1},rv:.1,cy:.1,
+ native:'North America',spread:'Seeds travel in contaminated birdseed and crop seed, and along roadsides on mowers and tyres.',why:'Its pollen is one of the strongest allergens in Europe, causing hay fever and asthma late in summer.',
+ entry:[{at:'the Rhône valley near Lyon',lon:4.85,lat:45.75,txt:'Ragweed seedlings have appeared where contaminated birdseed was spilled. This valley is a ragweed hotspot today.'}]},
+{id:'balsam',tgt:[20,47],ypt:3,name:'Himalayan balsam',latin:'Impatiens glandulifera',app:'plant',rate:.27,jump:.08,det:.5,ctrl:.75,vis:1.1,b:{med:.15,atl:.55,cont:.5,bor:.3,alp:.2},rv:.5,cy:0,
+ native:'Western Himalayas',spread:'Exploding seed pods fling seeds several metres, and rivers carry them downstream.',why:'Forms dense riverbank stands that die back in winter, leaving banks bare to erosion.',
+ entry:[{at:'Kew Gardens, London',lon:-.3,lat:51.48,real:'1839',txt:'Himalayan balsam was introduced to Britain here, as a garden plant.'}]},
+{id:'knot',tgt:[34,41],ypt:5,name:'Japanese knotweed',latin:'Reynoutria japonica',app:'plant',rate:.15,jump:.1,det:.7,ctrl:.35,vis:1.2,b:{med:.3,atl:.8,cont:.5,bor:.3,alp:.2},rv:.25,cy:.2,
+ native:'Japan, China and Korea',spread:'In Europe it spreads from tiny fragments of root and stem, moved by rivers, soil and machinery.',why:'Shades out native plants and weakens riverbanks, and it is very hard to kill once established.',
+ entry:[{at:'Leiden, Netherlands',lon:4.5,lat:52.15,real:'around 1850',txt:'Philipp von Siebold brought Japanese knotweed here and sold it as an ornamental plant.'}]},
+{id:'nzf',tgt:[26,39],ypt:4,name:'New Zealand flatworm',latin:'Arthurdendyus triangulatus',app:'flat',rate:.14,jump:.15,det:.3,ctrl:.55,vis:.8,b:{med:.05,atl:.85,cont:.3,bor:.4,alp:.2},rv:0,cy:.15,
+ native:'New Zealand',spread:'Travels in the soil of potted plants, from nursery to garden centre to garden.',why:'Eats earthworms. Where it is common, soils can drain and recycle nutrients less well.',
+ entry:[{at:'Belfast',lon:-5.93,lat:54.6,real:'1963',txt:'The New Zealand flatworm was first recorded in Europe here.'}]},
+{id:'obama',tgt:[38,46],ypt:3,name:'Obama flatworm',latin:'Obama nungara',app:'flat',rate:.15,jump:.18,det:.35,ctrl:.55,vis:.8,b:{med:.7,atl:.8,cont:.35,bor:.1,alp:.15},rv:0,cy:.15,
+ native:'South America',spread:'Spread across Europe in plant pots through the horticultural trade.',why:'Preys on earthworms, snails and slugs that native wildlife and soils depend on.',
+ entry:[{at:'a garden centre near Nantes',lon:-1.55,lat:47.2,txt:'Flatworms have been found under a batch of imported plant pots.'}]},
+{id:'train',train:true,ypt:1,tgt:[20,30],name:'Gloomhopper',latin:'Saltator fictus (made up for training)',app:null,rate:.2,jump:.08,det:.55,ctrl:.75,vis:1.1,b:{med:.6,atl:.7,cont:.7,bor:.2,alp:.2},rv:.1,cy:.15,
+ native:'Nowhere: it is invented',spread:'Hops a little each year and hitches rides in shipping containers.',why:'A made-up species so you can learn the ropes before the real thing.',
+ entry:[{at:'a port near Antwerp',lon:4.4,lat:51.2,txt:'A training species, invented for practice. It arrived in a shipping container.'}]}];
+
+const LANDI=[];for(let i=0;i<N;i++)if(MAP.land[i])LANDI.push(i);
+const LNB=NB.map(a=>a.filter(j=>MAP.land[j]));
+function nearLand(lon,lat){const[x,y]=toXY(lon,lat);let b=LANDI[0],bd=1e9;for(const i of LANDI){const d=Math.hypot(hx(i)-x,hy(i)-y);if(d<bd){bd=d;b=i}}return b}
+const NEARC=Array.from({length:N},(_,i)=>{let b=null,bd=1e9;for(let j=0;j<N;j++)if(MAP.city[j]){const d=Math.hypot(hx(i)-hx(j),hy(i)-hy(j));if(d<bd){bd=d;b=j}}return b});
+const hdist=(a,b)=>Math.hypot(hx(a)-hx(b),hy(a)-hy(b))/HW;
+function hr(seed,...a){let h=(seed>>>0)^0x9e3779b9;for(let x of a){if(typeof x==='string'){let s=7;for(const ch of x)s=Math.imul(s^ch.charCodeAt(0),16777619);x=s}h=Math.imul(h^((x|0)+0x7f4a7c15),2654435761);h^=h>>>15}h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+function suitOf(sp,i){if(!MAP.land[i])return 0;return Math.min(1,sp.b[MAP.bio[i]]+(MAP.river[i]?sp.rv:0)+(MAP.city[i]?sp.cy:0))}
+function pick(w,u){const tot=w.reduce((a,b)=>a+b,0);u*=tot;for(let i=0;i<w.length;i++){u-=w[i];if(u<=0)return i}return w.length-1}
+const SPP=st=>SPECIES[st.sp],count=st=>st.occ.filter(a=>a>=0).length;
+const evAt=(st,t)=>t<=1?EVENTS[0]:EVENTS[Math.floor(hr(st.es,'ev',t)*EVENTS.length)];
+const cost=(st,t)=>{const E=evAt(st,st.week);return t==='vol'&&E.vol?E.vol:t==='hitch'&&E.hitch?E.hitch:COST[t]};
+const impOf=st=>count(st)+SITEW*st.sites.filter(i=>st.occ[i]>=0).length;
+const lab=st=>st.day>0&&!st.kind?DAYS[st.week-1]:'Turn '+st.week;
+function note(st,i,t){(st.hist[i]=st.hist[i]||[]).push(lab(st)+': '+t)}
+function spread(st,wk,prot,cp){const sp=SPP(st),E=evAt(st,wk),add=new Set(),blk=j=>cp.some(c=>c===j||LNB[c].includes(j)),jm=E.jump??1;
+ st.occ.forEach((a,i)=>{if(a<1)return;
+  LNB[i].forEach(j=>{if(st.occ[j]<0&&hr(st.seed,'s',wk,i,j)<sp.rate*(E.rate||1)*(MAP.river[j]?E.riv||1:1)*st.su[j])add.add(j)});
+  if(!blk(i)&&hr(st.seed,'j',wk,i)<sp.jump*jm){const near=LANDI.filter(j=>hdist(i,j)<6);
+   const j=near[pick(near.map(j=>st.su[j]*(MAP.city[j]?4:1)),hr(st.seed,'jt',wk,i))];if(st.occ[j]<0&&!blk(j))add.add(j)}});
+ st.occ=st.occ.map(a=>a<0?a:a+1);add.forEach(j=>{if(!prot.includes(j))st.occ[j]=0})}
+function baseline(st){const b={seed:st.seed,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:[...st.occ]};for(let w=1;w<=TURNS;w++)spread(b,w,[],[]);return b}
+function reports(st,wk){const sp=SPP(st),E=evAt(st,wk),out=new Set(),occd=[],hid=st.hide||[],aw=st.aware||[];
+ st.occ.forEach((a,i)=>{if(a<0)return;occd.push(i);if(hid.includes(i))return;
+  const boost=(aw.some(w=>w.u>=wk&&hdist(w.c,i)<2.6)?2:1)*(E.rep||1);
+  if(hr(st.seed,'r',wk,i)<Math.min(.85,(.12+.1*a)*sp.vis*boost))out.add(hr(st.seed,'rl',wk,i)<.25&&LNB[i].length?LNB[i][Math.floor(hr(st.seed,'rn',wk,i)*LNB[i].length)]:i)});
+ if(st.role==='m'&&wk===1&&occd.length){const i=occd[Math.floor(hr(st.seed,'r1')*occd.length)];out.add(hr(st.seed,'r1b')<.6||!LNB[i].length?i:LNB[i][0])}
+ for(let f=0;f<(E.fake||1);f++)if(hr(st.seed,'f',wk,f)<.45&&occd.length){const o=occd[0],near=LANDI.filter(j=>hdist(o,j)<5);out.add(near[Math.floor(hr(st.seed,'fc',wk,f)*near.length)])}
+ return[...out]}
+function pickSites(st){const c=LANDI.filter(i=>!MAP.city[i]&&hdist(i,st.entry)>=2.5&&hdist(i,st.entry)<=8&&st.su[i]>=.45).sort((a,b)=>hr(st.es,'site',a)-hr(st.es,'site',b)),out=[];
+ for(const i of c){if(out.every(j=>hdist(i,j)>=3))out.push(i);if(out.length===3)break}return out}
+function finalize(st){st.final=count(st);st.imp=impOf(st);st.slost=st.sites.filter(i=>st.occ[i]>=0).length}
+function setBase(st,b){st.base=count(b);st.bimp=impOf(b)}
+const NREAL=()=>SPECIES.filter(s=>!s.train).length;
+function newGame(seed,day,role,spi,eii){const si=spi??(day>0?(day*3)%NREAL():Math.floor(hr(seed,'sp')*NREAL())),sp=SPECIES[si];
+ const ei=eii??Math.floor(hr(seed,'ent')*sp.entry.length),en=sp.entry[ei],e=nearLand(en.lon,en.lat),su=Array.from({length:N},(_,i)=>+suitOf(sp,i).toFixed(3));
+ const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[2026])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
+  hist:{},rep:[],searched:[],sAt:{},zone:{},treated:[],sent:[],cp:[],aware:[],hide:[],ai:null,week:1,ap:role==='m'?MEFF:3,k:0,bonus:0,log:[[]],fn:false,fp:false,jumps:0,hides:0,removed:0,done:false};
+ st.sites=pickSites(st);st.occ[e]=1;
+ if(role==='m'){spread(st,-1,[],[]);spread(st,0,[],[]);if(count(st)<2&&LNB[e].length){const j=LNB[e].reduce((b,j)=>su[j]>su[b]?j:b,LNB[e][0]);st.occ[j]=0}
+  st.rep=reports(st,1)}
+ setBase(st,baseline(st));return st}
+const pd=(st,a,i)=>Math.min(.95,SPP(st).det+.12*a)*(i!==undefined&&(st.hide||[]).includes(i)?.25:1);
+const hitchOK=(st,i)=>st.occ.some((a,j)=>a>=0&&(MAP.city[j]||LNB[j].some(c=>MAP.city[c]))&&hdist(i,j)<8);
+const grow=st=>Math.min(8,3+Math.floor(count(st)/4));
+function canAct(st,i,t){if(st.done||!MAP.land[i])return'';const o=st.occ[i];
+ if(st.role==='m'){if(t==='cp'&&!MAP.city[i])return'Cities only';if(t==='cp'&&st.cp.includes(i))return'Already set';if(t==='sent'&&st.sent.includes(i))return'Already here'}
+ else{if(t==='grow'){if(o>=0)return'Already yours';if(!LNB[i].some(j=>st.occ[j]>=0))return'Not next to you'}
+  if(t==='hitch'){if(o>=0)return'Already yours';if(!hitchOK(st,i))return'No city route'}
+  if(t==='hide'){if(o<0)return'Not yours';if(st.hide.includes(i))return'Already hidden'}}
+ return st.ap<cost(st,t)?'Not enough':'ok'}
+function act(st,i,t){const why=canAct(st,i,t);if(why!=='ok')return{msg:why?why+'.':''};
+ if(UNDOABLE.includes(t)){const c=JSON.parse(JSON.stringify(st));delete c.undo;(st.undo=st.undo||[]).push(c)}else st.undo=[];
+ st.ap-=cost(st,t);st.rec=st.rec||{};(st.rec[st.week]=st.rec[st.week]||[]).push([t,i]);const sp=SPP(st),a=st.occ[i],k=st.k++,u=hr(st.seed,'a',st.week,i,k),L=st.log[st.week-1];let msg;
+ const miss=()=>{if(a>=0)st.fn=true;if(st.rep.includes(i)&&[i,...LNB[i]].every(j=>st.occ[j]<0))st.fp=true;st.searched.push(i);st.sAt[i]=st.week};
+ if(t==='survey'){if(a>=0&&u<pd(st,a,i)){st.mark[i]='found';note(st,i,'surveyed and found it');msg='Found it! A confirmed population.';L.push('🟨')}
+  else{miss();note(st,i,'surveyed, nothing seen');msg='Nothing seen here. That is not proof it is absent.';L.push('⬜')}}
+ else if(t==='dog'){if(a>=0&&u<.9*((st.hide||[]).includes(i)?.5:1)){st.mark[i]='found';note(st,i,'detector dog found it');msg='The dog found it! A confirmed population.';L.push('🟨')}
+  else{miss();note(st,i,'detector dog, nothing found');msg='The dog found nothing. Dogs are rarely wrong.';L.push('⬜')}}
+ else if(t==='edna'){const area=[i,...LNB[i]],pos=area.some(j=>st.occ[j]>=0)&&u<.85;area.forEach(j=>st.zone[j]={w:st.week,p:pos});
+  note(st,i,pos?'eDNA positive in this area':'eDNA negative in this area');msg=pos?'eDNA positive: it is somewhere in this hex or its neighbours.':'eDNA negative: probably nothing in this hex or its neighbours.';L.push(pos?'🧪':'⬜')}
+ else if(t==='vol'){let f=0;[i,...LNB[i]].forEach((j,n)=>{const b=st.occ[j];if(b>=0&&hr(st.seed,'v',st.week,j,k,n)<.5*pd(st,b,j)){st.mark[j]='found';note(st,j,'confirmed by volunteers');f++}});
+  st.aware.push({c:i,u:st.week+2});note(st,i,`volunteer campaign, ${f} found`);msg=(f?`Volunteers confirmed ${f} population${f>1?'s':''}.`:'Volunteers saw nothing.')+' Public reports nearby will double for 2 turns.';L.push(f?'🟨':'⬜')}
+ else if(t==='ctrl'){st.treated.push(i);if(a>=0&&u<sp.ctrl){st.occ[i]=-1;st.mark[i]='';st.removed++;st.bonus++;(st.rmv=st.rmv||[]).push(i);note(st,i,'treated, population removed');msg='Removed! The board gives you +1 effort next turn.';L.push('🟩')}
+  else if(a>=0){st.mark[i]='found';note(st,i,'treated, but it survived');msg='It survived treatment.';L.push('🟧')}
+  else{note(st,i,'treated, nothing obvious there');msg='Treated. Nothing obvious was there.';L.push('⬜')}}
+ else if(t==='sent'){st.sent.push(i);note(st,i,'sentinel trap installed');msg='Sentinel trap installed. It checks this hex at the start of every turn.';L.push('📷')}
+ else if(t==='cp'){st.cp.push(i);note(st,i,'biosecurity checkpoint set up');msg='Checkpoint set up. No jumps into or out of this city and its neighbours.';L.push('🚧')}
+ else if(t==='grow'){if(u<.15+.65*st.su[i]){st.occ[i]=0;note(st,i,'you spread here');msg='Established! A new population.';L.push('🟥')}else{note(st,i,'tried to spread, failed');msg='Could not establish. The habitat is too poor.';L.push('⬜')}}
+ else if(t==='hitch'){st.jumps++;if(u<.15+.6*st.su[i]){st.occ[i]=0;note(st,i,'arrived by hitch-hiking');msg='You hitched a ride and established here!';L.push('🚚')}else{note(st,i,'hitch-hike failed');msg='The ride came, but you did not survive here.';L.push('⬜')}}
+ else if(t==='hide'){st.hide.push(i);st.hides++;note(st,i,'lying low');msg='Lying low: harder to find and no public reports from here this turn.';L.push('🤫')}
+ return{msg,ok:true}}
+function undo(st){const u=st.undo||[];if(!u.length)return false;const prev=u.pop();Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,prev,{undo:u});return true}
+function aiTurn(st){const sp=SPP(st),E=evAt(st,st.week),ev={found:[],removed:[],survived:[],searched:[]};let b=Math.max(2,Math.min(24,5+3*(st.week-1))+2*(E.eff||0));
+ const rep=reports(st,st.week);st.rep=rep;
+ const known=st.occ.map((a,i)=>a>=0&&st.mark[i]==='found'?i:-1).filter(i=>i>=0).sort((x,y)=>(st.sites.includes(y)-st.sites.includes(x))||st.occ[y]-st.occ[x]);
+ for(const i of known){if(b<2)break;b-=2;st.treated.push(i);if(hr(st.seed,'ai',st.week,i)<sp.ctrl){st.occ[i]=-1;st.mark[i]='';ev.removed.push(i);st.lost=(st.lost||0)+1;note(st,i,'manager removed you')}else{ev.survived.push(i);note(st,i,'survived treatment')}}
+ const cand=[...new Set([...rep,...st.sites,...known.flatMap(i=>LNB[i]),...ev.removed.flatMap(i=>LNB[i])])];
+ for(const c of cand){if(b<1)break;b--;ev.searched.push(c);const a=st.occ[c];
+  if(a>=0&&st.mark[c]!=='found'&&hr(st.seed,'as',st.week,c)<pd(st,a)*(st.hide.includes(c)?.25:1)){st.mark[c]='found';ev.found.push(c);note(st,c,'spotted by the manager')}}
+ return ev}
+function sentinels(st,t){const ev=[];st.sent.forEach(i=>{const a=st.occ[i];if(a>=0&&st.mark[i]!=='found'&&hr(st.seed,'sn',t,i)<pd(st,a)+.15){st.mark[i]='found';note(st,i,'sentinel trap caught it');ev.push(i)}});return ev}
+function endTurn(st){let ev=null;const left=st.ap;st.undo=[];
+ if(st.role==='i')ev=aiTurn(st);
+ spread(st,st.week,st.treated,st.cp);st.treated=[];st.searched=[];st.hide=[];st.week++;
+ if(st.role==='i')st.ai=ev;
+ if(st.week>TURNS||count(st)===0&&st.role==='i'){st.done=true;st.week=TURNS;finalize(st);st.rep=[];return ev}
+ st.log.push([]);const E=evAt(st,st.week);
+ if(st.role==='m'){st.ap=Math.max(1,MEFF+Math.min(3,left)+Math.min(2,st.bonus)+(E.eff||0));st.bonus=0;if(st.ghost)ghostMoves(st,st.week);ev=sentinels(st,st.week);st.rep=reports(st,st.week)}
+ else st.ap=grow(st);
+ return ev}
+const tg=st=>SPP(st).tgt||[20,35];
+function rating(st){const f=st.imp,b=Math.max(1,st.bimp);const T=tg(st);if(st.kind==='match')return f>=T[0]?'Invader wins':'Manager wins';
+ if(st.role==='m')return st.final===0?'Eradicated':f<=b*.25?'Contained':f<=b*.6?'Slowed':'Overrun';
+ return st.final===0?'Wiped out':f>=T[1]?'Unstoppable':f>=T[0]?'Established':'Hanging on'}
+function ghostMoves(st,t){((st.ghost.acts||{})[t]||[]).forEach(([a,i],n)=>{const u=hr(st.seed,'g',t,i,n);
+ if(a==='hide'){if(st.occ[i]>=0)st.hide.push(i);return}if(st.occ[i]>=0)return;
+ if(a==='grow'&&LNB[i].some(j=>st.occ[j]>=0)&&u<.15+.65*st.su[i])st.occ[i]=0;
+ if(a==='hitch'&&hitchOK(st,i)&&u<.15+.6*st.su[i])st.occ[i]=0})}
+function ghostBase(st){const b={seed:st.seed,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:Array(N).fill(-1),hide:[],ghost:st.ghost};b.occ[st.entry]=1;ghostMoves(b,1);
+ for(let w=1;w<=TURNS;w++){spread(b,w,[],[]);b.hide=[];if(w<TURNS)ghostMoves(b,w+1)}return b}
+function newGhost(seed,spi,ei,g){const st=newGame(seed,0,'m',spi,ei);st.kind='ghost';st.ghost=g;st.occ=Array(N).fill(-1);st.occ[st.entry]=1;st.mark=Array(N).fill('');
+ ghostMoves(st,1);st.rep=reports(st,1);setBase(st,ghostBase(st));return st}
+function replay(md,me){const st=newGame(md.seed,0,'m',md.sp,md.ei);Object.assign(st,{kind:'match',code:md.code,me,occ:Array(N).fill(-1),phase:'i'});st.occ[st.entry]=1;st.base=0;st.bimp=1;
+ const A=md.acts||{};let carry=0,bon=0;
+ for(let t=1;t<=TURNS;t++){st.week=t;const E=evAt(st,t);st.role='i';st.ap=grow(st);const ia=(A.i||{})[t];if(!ia){st.phase='i';break}
+  ia.forEach(([a,i])=>act(st,i,a));st.undo=[];st.role='m';st.rep=reports(st,t);st.ap=Math.max(1,MEFF+carry+bon+(E.eff||0));st.rmv=[];
+  const ma=(A.m||{})[t];if(!ma){st.phase='m';break}
+  ma.forEach(([a,i])=>act(st,i,a));st.undo=[];carry=Math.min(3,st.ap);bon=Math.min(2,st.bonus);st.bonus=0;st.ai={found:[],removed:st.rmv.slice(),survived:[],searched:st.searched.slice()};
+  spread(st,t,st.treated,st.cp);st.treated=[];st.searched=[];st.hide=[];if(t<TURNS)sentinels(st,t+1);
+  st.log.push([]);if(t===TURNS){st.done=true;finalize(st);st.phase='done'}}
+ st.role=me;if(st.phase!==me)st.ap=0;st.rec={};return st}
+//LOGIC-END
+
+const APPS={plant:{name:'PlantAlert',url:'https://onestop-project.eu/',what:'Photograph and report invasive plants you spot, so experts can verify them and act early.'},
+ flat:{name:'Flatworm app',url:'https://onestop-project.eu/',what:'Check under pots and paving, and report flatworms you find, so their spread can be mapped.'}};
+const $=id=>document.getElementById(id),S=()=>SPECIES[st.sp],EN=()=>S().entry[st.ei];
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),DN=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2026,10,30))/864e5),WEEK=Math.floor(DN/7)+1,DOW=DN%7;
+const yr=t=>st.y0+(t-1)*S().ypt,span=t=>{const a=yr(t),b=a+S().ypt-1;return b>a?`${a}–${String(b).slice(-2)}`:`${a}`},locked=()=>st.kind==='match'?!st.done&&st.phase!==st.me:st.day>0&&!st.done&&st.week>DOW+1;
+const KIND=()=>st.kind==='training'?'Training':st.kind==='ghost'?'Ghost challenge':st.kind==='match'?'Match '+st.code:st.day>0?`Week #${st.day}`:'Practice round';
+const WKLY=()=>!st.kind&&st.day>0;
+let st,sel=null,hab=false,zoom=false;
+const SC=20,P=([x,y])=>`${(x*SC).toFixed(1)},${(y*SC).toFixed(1)}`,VW=(HW*(C+.5))*SC,VH=(VS*(R-1)+2*HR)*SC;
+const HEX=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return`${((HR*SC-.5)*Math.cos(a)).toFixed(2)},${((HR*SC-.5)*Math.sin(a)).toFixed(2)}`}).join(' ');
+const BCOL={med:'#e2b860',atl:'#73c25e',cont:'#b9d363',bor:'#3b7a57',alp:'#dbe4ea'};
+const DECO={med:'<use href="#olive"/>',atl:'<use href="#oak"/>',cont:'<use href="#field"/>',bor:'<use href="#pine"/>',alp:'<use href="#peak"/>'};
+const RIVERP=RIVERS.map(r=>`<polyline class="rv" points="${r.map(p=>P(toXY(...p))).join(' ')}"/>`).join('');
+const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
+const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
+// career
+const RANKS=[[0,'Field Surveyor'],[300,'Regional Officer'],[800,'National Coordinator'],[1600,'EU Biosecurity Lead'],[3000,'OneSTOP Fellow']];
+const TOOLS={dog:{r:1,n:'Detector dogs',d:'Search one hex with a trained dog: finds it 9 times in 10, even new arrivals.'},edna:{r:2,n:'eDNA sampling',d:'Sample a hex and its neighbours for DNA traces: tells you if it is in the area, but not exactly where.'}};
+const BADGES={erad:['First eradication','Eradicate a weekly alien as manager.'],sites:['Guardian','Finish a week with all three protected sites safe.'],unstop:['Unstoppable','Reach Unstoppable as the invader.'],harl:['Against the odds','Contain or eradicate the harlequin ladybird.'],
+ streak7:['Every day counts','Play a turn on 7 days in a row.'],ghost:['Ghostbuster','Contain or eradicate a ghost invader.'],match:['Head to head','Win a match against a friend.'],guide:['Naturalist','Unlock every field guide card.'],season:['Season complete','Finish a full career season.']};
+const rankOf=xp=>{let r=0;RANKS.forEach(([x],k)=>{if(xp>=x)r=k});return r};
+function car(){let c=get('ia-career',null);if(!c){c={len:4,start:WEEK,season:1,xp:0,sxp:0,rep:50,weeks:{},legacy:{},badges:[],days:{},rev:{}};put('ia-career',c)}return c}
+function saveCar(c){put('ia-career',c);hdr()}
+function addXP(c,n){const r0=rankOf(c.xp);c.xp+=n;c.sxp=(c.sxp||0)+n;if(rankOf(c.xp)>r0)setTimeout(()=>promo(rankOf(c.xp)),1800);return n}
+function badge(c,k){if(!c.badges.includes(k)){c.badges.push(k);setTimeout(()=>say(`Badge earned: ${BADGES[k][0]}!`),2200)}}
+const seasonEnd=c=>c.start+c.len-1,seasonOver=c=>WEEK>seasonEnd(c);
+const health=c=>Math.max(0,Math.round(100-1.2*Object.values(c.legacy).reduce((t,l)=>t+l.h.length,0)));
+const GATE={vol:2,sent:3,cp:4,hitch:2,hide:3};
+const NEWB=()=>st&&st.kind==='training';
+const unlocked=t=>(!TOOLS[t]||rankOf(car().xp)>=TOOLS[t].r)&&!(NEWB()&&GATE[t]&&st.week<GATE[t]);
+const TNEW={vol:'Volunteer campaigns: check a hex and its six neighbours at once, and double public reports nearby for two turns.',sent:'Sentinel traps: they check their hex automatically at the start of every turn.',cp:'Checkpoints: placed on a city, they stop long-distance jumps into or out of it.',hitch:'Hitch-hiking: jump up to 8 hexes from a city, like real invaders moving with trade.',hide:'Lying low: much harder to find, and no public reports from that hex this turn.'};
+function newTools(){if(!NEWB())return false;const seenT=get('ia-newtool',[]),fresh=Object.keys(GATE).filter(t=>ACTS[st.role].some(a=>a[0]===t)&&GATE[t]===st.week&&!seenT.includes(t));
+ if(!fresh.length)return false;put('ia-newtool',seenT.concat(fresh));open(`<p style="color:var(--mut);margin:0">New today</p><h2>New tool unlocked</h2>${fresh.map(t=>`<div class="real"><p style="margin:0">${TNEW[t]}</p></div>`).join('')}<div class="row"><button class="btn p" data-close>Try it</button></div>`);return true}
+function hdr(){const c=car();$('dayl').textContent=`${RANKS[rankOf(c.xp)][1]} · ${st?KIND():''}`}
+const ACTS={m:[['survey','Survey','this hex'],['vol',null,'hex + ring'],['ctrl','Treat','remove'],['dog','Detector dogs','reliable search'],['edna','eDNA','is it nearby?'],['sent','Sentinel trap','checks every turn'],['cp','Checkpoint','city: blocks jumps']],
+ i:[['grow','Spread','next to you'],['hitch','Hitch-hike','via a city, up to 8 hexes'],['hide','Lie low','harder to find']]};
+function save(){if(WKLY())put(KEY(st.role),st)}
+function seen(){if(S().train)return;const s=get('ia-seen',[]);if(!s.includes(S().id)){s.push(S().id);put('ia-seen',s)}if(s.length===SPECIES.length){const c=car();if(!c.badges.includes('guide')){badge(c,'guide');saveCar(c)}}}
+const placeName=i=>MAP.city[i]?MAP.city[i].n:`Near ${MAP.city[NEARC[i]].n}`;
+function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],removed:[],survived:[],searched:[]};
+ m.setAttribute('viewBox',`0 0 ${VW.toFixed(1)} ${VH.toFixed(1)}`);
+ let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='';
+ for(const i of LANDI){const x=(hx(i)*SC).toFixed(1),y=(hy(i)*SC).toFixed(1),b=MAP.bio[i],cty=MAP.city[i];
+  const fill=hab?`color-mix(in oklab,#2d4f3c,#ff4d6d ${Math.round(st.su[i]*100)}%)`:BCOL[b];
+  h+=`<g class="hx${st.treated.includes(i)?' prot':''}" data-i="${i}" transform="translate(${x} ${y})"><polygon points="${HEX}" fill="${fill}"/>${hab?'':cty?`<use href="#${cty.cap?'tower':'house'}" transform="scale(.85)"/>`:DECO[b]}</g>`;
+  let mk='';const a=st.occ[i],k=st.mark[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
+  if(st.sites.includes(i))mk+=`<use href="#site" x="-9" y="-8"/>`;
+  if(!inv&&zn&&st.week-zn.w<2&&!st.done)mk+=`<polygon points="${HEX}" class="${zn.p?'zp':'zn'}"/>`;
+  if(st.cp.includes(i))mk+='<use href="#cpm" y="11"/>';
+  if(st.sent.includes(i))mk+='<use href="#sent" x="-9" y="7" transform="scale(.9)"/>';
+  if(inv){if(a>=0)mk+=`<g class="pop"><use href="#alien" y="2"/></g>${k==='found'&&!st.done?'<circle r="12.5" class="spot"/>':''}`;
+   else if(ai.removed.includes(i))mk+='<use href="#cross"/>';
+   else if(ai.searched.includes(i)&&!st.done)mk+='<use href="#magr" transform="scale(.8)"/>';
+   if(st.hide.includes(i))mk+='<use href="#hide" x="9" y="-7" transform="scale(.8)"/>'}
+  else if(st.done&&a>=0)mk+=`${k==='found'?'':'<circle r="12" class="miss"/>'}<g class="pop"><use href="#alien" y="2"/></g>`;
+  else if(k==='found')mk+='<g class="pop"><use href="#alien" y="2"/></g>';
+  else if(st.treated.includes(i))mk+='<use href="#shield"/>';
+  else if(sa!==undefined&&st.week-sa<3&&!st.done)mk+=`<use href="#mag" opacity="${[1,.6,.3][st.week-sa]}"/>`;
+  if(st.rep.includes(i))mk+='<g class="pop"><use href="#pin" x="8" y="-4"/></g>';
+  if(i===sel)mk+=`<polygon class="sel" points="${HEX}"/>`;
+  if(mk)top+=`<g transform="translate(${x} ${y})" pointer-events="none">${mk}</g>`}
+ m.innerHTML=h+RIVERP+LBLS+top;hdr();
+ $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
+ $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
+ const E=evAt(st,st.week);$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':`<b>${E.t}</b> · ${E.d}`;
+ $('wk').textContent=st.done?'Game over':`${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · ${span(st.week)}`;
+ const eff=st.done||locked()?0:st.ap;$('effn').textContent=`${eff} ${inv?'growth':'effort'}`;
+ $('pips').style.width=Math.min(100,100*eff/(inv?8:MEFF+5))+'%';
+ $('bUndo').hidden=!(st.undo&&st.undo.length)||locked()||st.done;
+ $('bEnd').textContent=st.done?'Results':locked()?(st.kind==='match'?'Waiting':'Tomorrow'):st.kind==='match'?'Send turn':st.week===TURNS?'Final turn':'End turn';
+ $('bHab').setAttribute('aria-pressed',hab);$('bZoom').setAttribute('aria-pressed',zoom);$('board').classList.toggle('zoom',zoom);inspect();coach()}
+function inspect(){const el=$('insp'),inv=st.role==='i';
+ if(sel===null){el.innerHTML=`<h3>${st.done?'Tap a hex to see its story':'Tap a hex to inspect and act'}</h3><div class="keyrow">${inv?
+  '<span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Yours</span><span><svg viewBox="-13 -13 26 26"><circle r="11" class="spot"/></svg>Spotted</span><span><svg viewBox="-9 -9 18 18"><use href="#magr"/></svg>Searched by manager</span><span><svg viewBox="-9 -9 18 18"><use href="#cross"/></svg>Removed</span><span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Seen by the public</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span>':
+  '<span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Sighting</span><span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Confirmed</span><span><svg viewBox="-9 -9 18 18"><use href="#mag"/></svg>Searched (fades)</span><span><svg viewBox="-9 -10 18 20"><use href="#shield"/></svg>Treated</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span><span><svg viewBox="-7 -8 14 13"><use href="#sent"/></svg>Sentinel</span><span><svg viewBox="-9 -4 18 8"><use href="#cpm"/></svg>Checkpoint</span>'}</div>`;return}
+ const i=sel,sp=S(),hs=(st.hist[i]||[]).slice(-3),a=st.occ[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
+ let status=inv?(a>=0?(st.mark[i]==='found'?'Yours, and the manager knows':'Yours, undetected'):'Not yours yet'):(st.done?(a>=0?'It was here':'Clear'):st.mark[i]==='found'?'Confirmed population':st.rep.includes(i)?'Sighting reported':'Unknown');
+ if(!inv&&!st.done&&st.mark[i]!=='found'&&sa!==undefined)status+=st.week===sa?' · searched this turn':` · searched ${st.week-sa} turn${st.week-sa>1?'s':''} ago`;
+ if(!inv&&!st.done&&zn&&st.week-zn.w<2)status+=zn.p?' · eDNA positive nearby':' · eDNA negative';
+ const site=st.sites.includes(i)?'<p class="sitenote">Protected nature site: it counts triple if the alien holds it at the end.</p>':'';
+ const acts=st.done||locked()?'':ACTS[st.role].filter(([t])=>unlocked(t)).map(([t,n,c])=>{const w=canAct(st,i,t),nm=n||(appOf(sp)?appOf(sp).name:'Volunteers'),k=cost(st,t);return`<button class="act${w==='ok'?' hot':''}" data-a="${t}" ${w==='ok'?'':'disabled'}><b>${nm}</b><small>${w==='ok'?k+' · '+c:w}</small></button>`}).join('');
+ el.innerHTML=`<h3>${placeName(i)}</h3><div class="meta"><span>${BNAME[MAP.bio[i]]}${MAP.river[i]?' · river':''}${MAP.city[i]?' · city':''}</span><span>Habitat <span class="suit"><i style="width:${Math.round(st.su[i]*100)}%"></i></span> ${Math.round(st.su[i]*100)}%</span><span><b style="color:var(--ink)">${status}</b></span></div>${site}${hs.length?`<ul class="hist">${hs.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="hist">No activity here yet.</p>'}<div class="acts">${acts}</div>`}
+// tutorial
+const TUT=['New here? Yellow pins are public sighting reports. Tap a hex that has a pin.','This panel shows the hex: its habitat, its history and what you can do. Tap Survey to search it.','Spend the rest of your effort, and treat anything you find. Then press End turn.','Each turn brings an event (above the map) and the alien spreads. Searched hexes fade as the information ages. Good luck!'];
+function coach(){const t=get('ia-tut',0),el=$('coach');if(t>=TUT.length||st.kind!=='training'||st.done){el.hidden=true;return}
+ el.hidden=false;el.innerHTML=`<span>${TUT[t]}</span><button data-tut="${t===TUT.length-1?'done':'skip'}">${t===TUT.length-1?'Got it':'Skip'}</button>`}
+function tut(step){const t=get('ia-tut',0);if(t===step){put('ia-tut',t+1);coach()}}
+$('coach').addEventListener('click',e=>{const b=e.target.closest('[data-tut]');if(b){put('ia-tut',99);coach()}});
+function focus(){if(!zoom)return;const b=$('board'),s=$('map'),f=st.occ.map((a,i)=>(st.role==='i'?a>=0:st.mark[i]==='found'||st.rep.includes(i))?i:-1).filter(i=>i>=0),c=f.length?f:[st.entry];
+ const fx=c.reduce((t,i)=>t+hx(i),0)/c.length*SC/VW,fy=c.reduce((t,i)=>t+hy(i),0)/c.length*SC/VH;
+ b.scrollLeft=fx*s.clientWidth-b.clientWidth/2;b.scrollTop=fy*s.clientHeight-b.clientHeight/2}
+const say=t=>{$('msg').textContent=t};
+$('map').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(!g)return;sel=+g.dataset.i;if(st.rep.includes(sel))tut(0);draw()});
+$('insp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||sel===null)return;
+ if(locked()){say(st.kind==='match'?'Waiting for your opponent to move.':`Today's turn is played. Come back tomorrow.`);return}
+ const r=act(st,sel,b.dataset.a);if(r&&r.msg)say(r.msg);if(r&&r.ok){tut(0);tut(1)}save();draw()});
+$('bUndo').addEventListener('click',()=>{if(undo(st)){say('Undone.');save();draw()}});
+$('evb').addEventListener('click',()=>{const E=evAt(st,st.week);open(`<h2>${E.t}</h2><p>${E.d}</p><p class="fine">Every player gets the same events on the same day. They are drawn from: ${EVENTS.map(e=>e.t.toLowerCase()).join(', ')}.</p><div class="row"><button class="btn p" data-close>OK</button></div>`)});
+$('bHab').addEventListener('click',()=>{hab=!hab;draw()});
+$('bZoom').addEventListener('click',()=>{zoom=!zoom;draw();focus()});
+$('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
+$('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
+ const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
+ if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${yr(TURNS)+S().ypt}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
+ newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
+ if(st.role==='i'&&ev)say(head+`The manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}. You have ${st.ap} growth.`)
+ else say(head+`${st.rep.length} sighting report${st.rep.length===1?'':'s'}${ev&&ev.length?`, and a sentinel trap caught it in ${ev.map(placeName).join(', ')}`:''}. You have ${st.ap} effort.`)});
+function switchRole(r){if(st&&st.role===r&&WKLY())return;if(unsub){unsub();unsub=null}st=loadWeekly(r);sel=null;catchUp();seen();save();draw();if(st.done)result();else if(!st.rel)release();else daily()}
+function streak(){if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{});if(s.lastDN!==DN){s.streak=s.lastDN===DN-1?(s.streak||0)+1:1;s.best=Math.max(s.best||0,s.streak);s.lastDN=DN;put('ia-stats',s)}
+ const c=car(),k=DN+st.role;if(!c.days[k]){c.days[k]=1;addXP(c,10);if(s.streak>=7)badge(c,'streak7');saveCar(c)}}
+function waiting(){open(`<h2>See you tomorrow</h2><p>You've played today's ${st.role==='m'?'manager':'invader'} turn. Tomorrow's turn opens in ${nextIn()}.</p><p>${st.role==='m'?'You can also play the invader side of the same outbreak today.':'You can also play the manager side of the same outbreak today.'}</p><div class="row"><button class="btn p" data-close>OK</button><button class="btn" data-do="other">Play the ${st.role==='m'?'invader':'manager'}</button><button class="btn" data-do="career">Your career</button></div>`)}
+const XPR={m:{Eradicated:100,Contained:70,Slowed:40,Overrun:15},i:{Unstoppable:100,Established:70,'Hanging on':30,'Wiped out':10}},REP={Eradicated:15,Contained:8,Slowed:-4,Overrun:-12};
+function finish(){const rt=rating(st),c=car();
+ if(st.kind==='training'){if(!get('ia-trained',0)){put('ia-trained',1);st.xp=addXP(c,50);saveCar(c)}return}
+ if(st.kind==='ghost'){if(['Eradicated','Contained'].includes(rt))badge(c,'ghost');st.xp=addXP(c,['Eradicated','Contained'].includes(rt)?30:10);saveCar(c);return}
+ if(st.kind==='match'){const won=(rt==='Invader wins')===(st.me==='i');if(won)badge(c,'match');st.xp=addXP(c,won?60:20);saveCar(c);return}
+ if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{}),k='lw'+st.role;if(s[k]===WEEK)return;s.played=(s.played||0)+1;if(st.role==='m'&&st.final===0)s.erad=(s.erad||0)+1;s[k]=WEEK;put('ia-stats',s);
+ const safe=st.sites.length-st.slost;let xp=XPR[st.role][rt]+(st.role==='m'?20*safe:10*st.slost);
+ (c.weeks[WEEK]=c.weeks[WEEK]||{sp:S().id})[st.role]={rt,imp:st.imp,bimp:st.bimp};
+ if(st.role==='m'){c.rep=Math.max(0,Math.min(100,c.rep+REP[rt]));c.legacy[WEEK]={sp:S().id,h:st.occ.map((a,i)=>a>=0?i:-1).filter(i=>i>=0)};
+  if(rt==='Eradicated')badge(c,'erad');if(safe===st.sites.length)badge(c,'sites');if(S().id==='harl'&&['Eradicated','Contained'].includes(rt))badge(c,'harl')}
+ else if(rt==='Unstoppable')badge(c,'unstop');
+ st.xp=addXP(c,xp);saveCar(c)}
+function shareText(){const rt=rating(st),sp=S();
+ return`Invasive Aliens ${KIND()} · ${st.role==='m'?'Manager':'Invader'} · ${sp.name}\n${rt}: impact ${st.imp}${st.role==='m'?` (unchecked: ${st.bimp}), ${st.sites.length-st.slost}/${st.sites.length} sites safe`:`, ${st.slost} sites taken`}\n`+st.log.map((w,k)=>(WKLY()?DAYS[k]+' ':'')+(w.join('')||'💤')).join('\n')}
+function lesson(){const sp=S(),ap=appOf(sp);
+ if(st.role==='i'){if(st.jumps>0&&st.final>0)return['People move invaders','Your hitch-hikes did what natural spread could not. Real invasions jump along roads, ports and the plant trade, which is why managers set checkpoints and watch transport hubs.'];
+  if(st.hides>0)return['Staying hidden works','Lying low cut your chances of being found. Small, new populations are the hardest to detect, which is why early-warning traps and public reports matter so much.'];
+  return['Habitat decides success',`Your spread succeeded where habitat suited the ${sp.name.toLowerCase()}. Managers use the same habitat models to decide where to look first.`]}
+ if(st.fn)return['A clean survey is not proof of absence','At least once you searched an occupied hex and saw nothing. Real monitoring repeats visits and models detection probability, because one negative can easily be wrong.'];
+ if(st.slost>0)return['Protect what matters most',`The alien reached ${st.slost} protected site${st.slost>1?'s':''}. Real managers rank sites by value and risk, and put extra surveillance where an invasion would do most harm.`];
+ if(st.fp)return['Not every report is real',`Some sighting reports were misidentifications. Verified photo records${ap?', like those collected through '+ap.name+',':''} stop survey effort going to waste.`];
+ if(st.final===0)return['Early detection pays','You caught it while it was small. The first years after arrival are the cheapest and most effective time to stop an invasion.'];
+ if(st.imp>st.bimp*.6)return['Invasions accelerate','Every new population seeds more. Past a certain size, managers switch from eradication to containment. This is the invasion curve.'];
+ return['Habitat predicts spread',`It spread fastest through the most suitable habitat. Real projects use habitat niche models to aim surveillance where the ${sp.name.toLowerCase()} is most likely to establish.`]}
+function nextIn(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),d=m-n;return`${Math.floor(d/36e5)}h ${Math.floor(d%36e5/6e4)}m`}
+function open(html){$('card').innerHTML='<button class="ib x" data-close aria-label="Close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'+html;$('sheet').classList.add('on');$('card').scrollTop=0}
+const close=()=>$('sheet').classList.remove('on');
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.closest('[data-close]'))close();
+ const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset.do;
+ if(d==='copy'||d==='copyrec'){const t=d==='copy'?shareText():recordText();navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
+ if(d==='train'){startTraining()}
+ if(d==='skiptrain'){put('ia-trained',1);close();switchRole('m')}
+ if(d==='practice'||d==='pm'||d==='pi'){if(unsub){unsub();unsub=null}const r=d==='pm'?'m':d==='pi'?'i':st.role;st=newGame(Math.floor(Math.random()*1e9),0,r);st.rel=1;sel=null;seen();close();zoom=true;draw();focus();say('Practice round: all seven turns, no waiting.')}
+ if(d==='week'){close();switchRole(st.role)}
+ if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
+ if(d==='other'){close();switchRole(st.role==='m'?'i':'m')}
+ if(d==='board')board();if(d==='guide')guide();if(d==='help')help();if(d==='modes')modes();if(d==='career')career();if(d==='review')review();
+ if(d==='len4'||d==='len12'){const c=car();c.len=d==='len4'?4:12;saveCar(c);career()}
+ if(d==='newseason4'||d==='newseason12'){const c=car();Object.assign(c,{len:d==='newseason4'?4:12,start:WEEK,season:(c.season||1)+1,sxp:0,rep:50,legacy:{},weeks:{}});saveCar(c);close();if(!st.rel)release()}
+ if(d==='ghost')ghostStart();if(d==='newm')matchNew('m');if(d==='newi')matchNew('i');
+ if(d==='join'){const c=($('jcode').value||'').trim().toUpperCase();if(c)matchJoin(c)}
+ if(d==='resume'){const m=get('ia-match',null);if(m)enterMatch(m.code,m.me)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function release(){const sp=S(),en=EN(),inv=st.role==='i';
+ open(`<p style="color:var(--mut);margin:0">${WKLY()?'This week\'s alien · #'+st.day:'Practice round'}</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><h2>${sp.name}</h2><div style="font-style:italic;color:var(--mut)">${sp.latin}</div></div></div>
+ <h3>Released: ${en.at}</h3><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
+ <p><b>Native to:</b> ${sp.native}. <b>How it travels:</b> ${sp.spread}</p>
+ <p>${inv?`<b>You are the invader.</b> Spread through good habitat, hitch-hike via cities and lie low while a manager hunts you. Your impact is hexes held plus 2 for each of the 3 protected sites you take. Reach <b>${tg(st)[0]}</b> to be Established, <b>${tg(st)[1]}</b> to be Unstoppable.`:`<b>You are the manager.</b> ${MEFF} effort a turn to survey, rally volunteers, treat, place sentinel traps and set up checkpoints. Guard the 3 starred protected sites: each one the alien holds at the end counts triple.`}</p>
+ <p>${WKLY()?`One turn a day, Monday to Sunday, ${sp.ypt} year${sp.ypt>1?'s':''} of game time per turn. Each day brings an event that every player shares. Miss a day and it plays out without you.`:`${TURNS} turns, no waiting.`}${WKLY()&&DOW>0&&st.week===1?` <b>You're joining late:</b> you can play the missed turns today to catch up.`:''}</p>
+ <div class="row"><button class="btn p" data-do="go">${inv?'Start spreading':'Start managing'}</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'} instead</button><button class="btn" data-do="help">How to play</button></div>`)}
+const pct=()=>Math.max(0,Math.round(100*(1-st.imp/Math.max(1,st.bimp))));
+function result(){const sp=S(),rt=rating(st),[lt,lb]=lesson(),ap=appOf(sp),s=get('ia-stats',{}),inv=st.role==='i',c=car();
+ const good=st.kind==='match'?(rt==='Invader wins')===(st.me==='i'):['Eradicated','Contained','Unstoppable','Established'].includes(rt),col=good?'var(--ok)':['Overrun','Wiped out'].includes(rt)?'var(--red)':'var(--yel)';
+ const nums=inv?`<div><b>${st.imp}</b><span>impact (${st.final} hexes)</span></div><div><b>${st.slost}/${st.sites.length}</b><span>protected sites taken</span></div><div><b>${st.lost||0}</b><span>removed by the manager</span></div>`:`<div><b>${st.imp}</b><span>impact (${st.final} hexes)</span></div><div><b>${st.sites.length-st.slost}/${st.sites.length}</b><span>protected sites safe</span></div><div><b>${pct()}%</b><span>impact prevented</span></div>`;
+ const wk=SPECIES[(WEEK*3)%NREAL()],extra=st.kind==='training'?`<div class="real"><h3 style="margin-top:0">Training complete</h3><p>Now the real thing. This week's alien is the <b>${wk.name}</b>. One turn a day until Sunday, every tool available, and the invader side to try too.</p><div class="row"><button class="btn p" data-do="week">Play this week's alien</button></div></div>`:st.kind==='ghost'?`<p>You faced ${esc(st.ghost.name)} invasion route. Against the AI manager it reached ${+st.ghost.final} hexes.</p>`:st.kind==='match'?`<p>The target was an impact of ${tg(st)[0]}. It ended at ${st.imp}.</p>`:'';
+ open(`<div class="big" style="color:${col}">${rt}</div><p>${inv?'Invader':'Manager'} · ${sp.name} from ${EN().at}, ${st.y0} to ${yr(TURNS)+sp.ypt}.</p>${extra}
+ <div class="nums">${nums}</div>${st.xp?`<p class="xpline">+${st.xp} career XP · ${RANKS[rankOf(c.xp)][1]}</p>`:''}
+ <pre class="share">${shareText()}</pre><div class="row"><button class="btn p" data-do="copy">Copy result</button>${WKLY()?'<button class="btn" data-do="board">Leaderboard</button>':''}<button class="btn" data-do="career">Your career</button>${WKLY()?`<button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button>`:'<button class="btn" data-do="week">This week\'s game</button>'}<button class="btn" data-do="modes">More ways to play</button></div>
+ <div class="lesson"><h3 style="margin-top:0">${lt}</h3><p>${lb}</p></div>
+ <h3>About the ${sp.name.toLowerCase()}</h3><p>${sp.why} ${sp.spread}</p><p><a href="${NNSS}" target="_blank" rel="noopener">Learn more on the GB Non-Native Species Secretariat site</a></p>
+ ${ap?`<div class="real"><h3 style="margin-top:0">Do this for real</h3><p>${ap.what}</p><a href="${ap.url}" target="_blank" rel="noopener">Open ${ap.name}</a></div>`:''}
+ <div class="nums"><div><b>${s.played||0}</b><span>games finished</span></div><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${s.erad||0}</b><span>eradications</span></div></div>
+ <p class="fine">${WKLY()?'A new alien arrives on Monday. ':''}Part of <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a>, funded by the European Union.</p>`)}
+function promo(r){const t=Object.entries(TOOLS).filter(([,v])=>v.r===r);open(`<p style="color:var(--mut);margin:0">Promotion</p><h2>${RANKS[r][1]}</h2><p>Your work has been noticed. You are now a ${RANKS[r][1]}.</p>${t.map(([,v])=>`<div class="real"><h3 style="margin-top:0">New tool: ${v.n}</h3><p>${v.d}</p></div>`).join('')}<div class="row"><button class="btn p" data-close>Back to work</button><button class="btn" data-do="career">Your career</button></div>`)}
+function miniMap(c){const W=VW,H=VH,cols=['#ff4d6d','#ffb020','#b45cff','#2bb5c4','#ff7ab6','#8bd450','#ff8a3d','#5c9cff','#e0e060','#c08050'];const lw=Object.entries(c.legacy);
+ let s='';for(const i of LANDI){let f='#2d4f3c';lw.forEach(([w,l],n)=>{if(l.h.includes(i))f=cols[SPECIES.findIndex(x=>x.id===l.sp)%cols.length]});s+=`<polygon transform="translate(${(hx(i)*SC).toFixed(1)} ${(hy(i)*SC).toFixed(1)})" points="${HEX}" fill="${f}" stroke="#173d2a" stroke-width="1.5"/>`}
+ return`<svg class="mini" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Your Europe this season">${s}</svg><div class="keyrow">${lw.length?lw.map(([w,l])=>{const sp=SPECIES.find(x=>x.id===l.sp);return`<span><i class="dot" style="background:${cols[SPECIES.indexOf(sp)%cols.length]}"></i>Week ${w}: ${sp.name}, ${l.h.length} hex${l.h.length===1?'':'es'} left</span>`}).join(''):'<span>No invaders left behind yet this season.</span>'}</div>`}
+function recordText(){const c=car(),wk=Object.entries(c.weeks);return`Invasive Aliens · service record\n${RANKS[rankOf(c.xp)][1]} · season ${c.season||1} · ecosystem health ${health(c)}%\n`+wk.map(([w,v])=>`Week ${w} ${SPECIES.find(x=>x.id===v.sp).name}: ${v.m?v.m.rt:'-'} / ${v.i?v.i.rt:'-'}`).join('\n')+`\n${c.badges.length} badge${c.badges.length===1?'':'s'} · A OneSTOP game`}
+function career(){const c=car(),r=rankOf(c.xp),nx=RANKS[r+1],wk=Object.entries(c.weeks).sort((a,b)=>b[0]-a[0]),over=seasonOver(c),h=health(c);
+ const boardMsg=c.rep>=70?'The board is delighted with your work.':c.rep>=40?'The board is watching your results closely.':'The board is worried. They need results.';
+ open(`<p style="color:var(--mut);margin:0">Your career</p><h2>${RANKS[r][1]}</h2>
+ <div class="bar"><i style="width:${nx?Math.round(100*(c.xp-RANKS[r][0])/(nx[0]-RANKS[r][0])):100}%"></i></div><p class="fine" style="margin-top:4px">${c.xp} XP${nx?` · ${nx[0]-c.xp} to ${nx[1]}`:' · top rank'}</p>
+ ${over?`<div class="real"><h3 style="margin-top:0">Season ${c.season||1} is complete</h3><p>Time for your season review.</p><div class="row"><button class="btn p" data-do="review">See your review</button></div></div>`:''}
+ <h3>Season ${c.season||1}: week ${Math.min(c.len,WEEK-c.start+1)} of ${c.len}</h3>
+ <div class="nums"><div><b>${h}%</b><span>ecosystem health</span></div><div><b>${c.rep}</b><span>board confidence</span></div><div><b>${c.sxp||0}</b><span>XP this season</span></div></div><p>${boardMsg}</p>
+ ${WEEK===c.start&&!wk.length?`<p>Season length: <button class="btn${c.len===4?' p':''}" data-do="len4">4 weeks</button> <button class="btn${c.len===12?' p':''}" data-do="len12">12 weeks</button></p>`:''}
+ <h3>Your Europe</h3><p class="fine" style="margin-top:0">Every week you don't eradicate leaves a population behind. They stay on your map, and lower ecosystem health, for the rest of the season.</p>${miniMap(c)}
+ <h3>This season</h3>${wk.length?`<table class="tbl"><thead><tr><th>Week</th><th>Species</th><th>Manager</th><th>Invader</th></tr></thead><tbody>${wk.map(([w,v])=>`<tr><td>${w}</td><td>${SPECIES.find(x=>x.id===v.sp).name}</td><td>${v.m?v.m.rt:'–'}</td><td>${v.i?v.i.rt:'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="fine">Finish a weekly game to start your record.</p>'}
+ <h3>Tools</h3>${Object.values(TOOLS).map(v=>`<p><b>${v.n}</b> ${rankOf(c.xp)>=v.r?'<span class="tag">Unlocked</span>':`<span class="tag sc">${RANKS[v.r][1]}</span>`}<br>${v.d}</p>`).join('')}
+ <h3>Badges</h3><div class="badges">${Object.entries(BADGES).map(([k,[n,d]])=>`<div class="bdg${c.badges.includes(k)?' on':''}"><b>${n}</b><small>${d}</small></div>`).join('')}</div>
+ <p class="fine">Weekly results earn XP: up to 100 for a top rating, plus bonuses for protected sites, and 10 for every day you play a turn. Career progress is saved on this device.</p>
+ <div class="row"><button class="btn" data-do="copyrec">Copy service record</button><button class="btn p" data-close>Back to the game</button></div>`);}
+function review(){const c=car(),wk=Object.entries(c.weeks),ms=wk.filter(([,v])=>v.m),best=ms.sort((a,b)=>(b[1].m.bimp-b[1].m.imp)-(a[1].m.bimp-a[1].m.imp))[0];
+ if(!c.badges.includes('season'))badge(c,'season');c.rev=c.rev||{};c.rev[c.season||1]=1;saveCar(c);
+ open(`<p style="color:var(--mut);margin:0">Season ${c.season||1} review</p><h2>${health(c)>=70?'Europe held up well':health(c)>=40?'A tough season':'Europe is struggling'}</h2>
+ <div class="nums"><div><b>${wk.length}</b><span>weeks played</span></div><div><b>${health(c)}%</b><span>ecosystem health</span></div><div><b>${c.sxp||0}</b><span>XP earned</span></div></div>
+ ${best?`<p><b>Best week:</b> week ${best[0]}, ${SPECIES.find(x=>x.id===best[1].sp).name} (${best[1].m.rt}).</p>`:''}${miniMap(c)}
+ <pre class="share">${recordText()}</pre><div class="row"><button class="btn" data-do="copyrec">Copy service record</button></div>
+ <h3>Start your next season</h3><p>Your rank, tools and badges carry over. Europe and the board start fresh.</p><div class="row"><button class="btn p" data-do="newseason4">4-week season</button><button class="btn" data-do="newseason12">12-week season</button></div>`)}
+function guide(){const s=get('ia-seen',[]);
+ open(`<h2>Field guide</h2><p>Meet an alien in play to unlock its card. ${s.length} of ${SPECIES.filter(x=>!x.train).length} found.</p><div class="gl">${SPECIES.filter(x=>!x.train).map(sp=>s.includes(sp.id)?`<div class="scd"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><h3>${sp.name}</h3><div class="lat">${sp.latin}</div><p><b>From:</b> ${sp.native}</p><p><b>How it spreads:</b> ${sp.spread}</p><p><b>Why it matters:</b> ${sp.why}</p>${sp.entry.filter(e=>e.real).map(e=>`<p><b>${e.real}, ${e.at}:</b> ${e.txt}</p>`).join('')}<div class="bars">${BIO.map(b=>`<span>${BNAME[b]}</span><i style="width:${Math.round(sp.b[b]*100)}%"></i>`).join('')}${sp.rv?`<span>Near rivers</span><i style="width:${Math.round(sp.rv*100)}%;background:#4fb3ea"></i>`:''}${sp.cy?`<span>Cities</span><i style="width:${Math.round(sp.cy*100)}%;background:var(--yel)"></i>`:''}</div><a href="${NNSS}" target="_blank" rel="noopener">Learn more</a>${sp.app?` · <a href="${APPS[sp.app].url}" target="_blank" rel="noopener">${APPS[sp.app].name}</a>`:''}</div>`:`<div class="scd lock"><h3>Undiscovered</h3><p>Keep playing to meet this alien.</p></div>`).join('')}</div>
+ <p class="fine">Bars show how suitable each European biome is in the game (rivers and cities add a bonus), a simplified stand-in for a habitat niche model. Species pictures are cartoons.</p>`)}
+function help(){open(`<h2>How to play</h2><p>Each week one real invasive species arrives in Europe. Play one turn a day, Monday to Sunday, as the manager, the invader, or both. Tap any hex to see its habitat, its history and what you can do there.</p>
+ <h3>Every day</h3><ol class="steps"><li><b>An event</b> shown above the map changes the rules for that turn, like floods, a freight boom or a budget cut. Everyone gets the same events.</li>
+ <li><b>Three starred protected sites</b> count triple if the alien holds them at the end. Your impact score is hexes held plus 2 for each site taken.</li></ol>
+ <h3>Manager: stop it</h3><ol class="steps"><li><b>Yellow pins are public sighting reports.</b> Most are near the real thing, and some are mistakes.</li>
+ <li><b>${MEFF} effort a turn.</b> Survey a hex (1); run a volunteer campaign over a hex and its neighbours, which also doubles nearby reports for two turns (2); treat a hex (2); install a sentinel trap that checks its hex every turn (3); or set up a checkpoint on a city to block long-distance jumps (3). Promotions unlock detector dogs and eDNA sampling.</li>
+ <li><b>A magnifier means searched, nothing seen.</b> It fades over three turns because old information goes out of date. A shield means treated: that hex is protected until next turn.</li>
+ <li><b>Unspent effort carries over</b> (up to 3), and each removal earns +1 next turn (up to 2). Placing traps or checkpoints can be undone within the turn.</li></ol>
+ <h3>Invader: spread it</h3><ol class="steps"><li><b>Growth points grow with you</b>: 3 plus 1 for every 4 hexes you hold, up to 8.</li>
+ <li><b>Spread</b> into a neighbouring hex (1), <b>hitch-hike</b> up to 8 hexes away from a city (2), or <b>lie low</b> in a hex so you are much harder to find (1). Good habitat makes success more likely.</li>
+ <li><b>The manager responds each turn</b> with a growing budget. It follows sightings, guards protected sites, and treats what it has spotted (red ring).</li></ol>
+ <h3>Your career</h3><p>Tap your rank at the top. Weekly results and daily play earn XP for promotions and new tools. Choose a 4- or 12-week season. Every invader you fail to eradicate stays on your map and lowers ecosystem health until the season ends.</p>
+ <div class="row"><button class="btn p" data-close>Got it</button><button class="btn" data-do="guide">Field guide</button></div>
+ <p class="fine">Each hex is roughly 150 km across. Biomes, rivers and suitability scores are simplified for play; the evidence behind them is being checked against published studies. A <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a> game, funded by the European Union.</p>`)}
+$('bGuide').addEventListener('click',guide);$('bHelp').addEventListener('click',help);$('bBoard').addEventListener('click',board);
+let DB=null,USR=null,UID=null,RO=false,wq=Promise.resolve(),lastP='';
+async function initShared(){try{if(!window.claude?.use)return;[DB,USR]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);UID=USR?await USR.id():null;post()}catch(e){}}
+function summ(g){if(!g||g.day!==WEEK||!g.rel)return null;const b=Math.max(1,g.bimp);return{turn:Math.min(g.week-(g.done?0:1),TURNS),done:!!g.done,final:g.done?g.imp:-1,base:g.bimp,score:g.done?(g.role==='m'?Math.max(0,Math.round(100*(1-g.imp/b))):g.imp):-1,rt:g.done?rating(g):''}}
+function post(){if(!DB||!UID||RO||!st||!WKLY()||st.day!==WEEK)return;const d={wk:WEEK,sp:S().id,m:summ(st.role==='m'?st:get(KEY('m'),null)),i:summ(st.role==='i'?st:get(KEY('i'),null))},k=JSON.stringify(d);
+ if(k===lastP)return;lastP=k;wq=wq.then(()=>DB.doc('scores/'+UID).set(d)).catch(e=>{if(e&&e.code==='invalid_argument')RO=true})}
+let lbRole='m';
+async function board(){open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">Managers rank by impact prevented, invaders by impact. Your name and weekly results are visible to other players.</p>`);
+ document.querySelectorAll('[data-lb]').forEach(b=>b.addEventListener('click',()=>{lbRole=b.dataset.lb;board()}));
+ const el=$('lb');if(!DB){el.innerHTML='<p class="fine">The leaderboard works when the game is opened on Claude while signed in.</p>';return}
+ let ok=false;const t=setTimeout(()=>{if(!ok)el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now. Try again shortly.</p>'},10000);
+ try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();ok=true;clearTimeout(t);
+  const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[lbRole]||{})})).filter(r=>typeof r.turn==='number');
+  rows.sort((a,b)=>(b.done-a.done)||(b.done?(b.score-a.score):b.turn-a.turn));
+  if(!rows.length){el.innerHTML='<p class="fine">Nobody is on this board yet this week.</p>';return}
+  const ps=USR?await USR.profiles(rows.map(r=>r.id)):{};
+  el.innerHTML='<ol class="lb">'+rows.map((r,n)=>`<li class="${r.id===UID?'me':''}"><span>${r.done?n+1:'·'}</span><span>${esc((ps[r.id]&&ps[r.id].name)||'Someone')}${r.id===UID?' (you)':''}</span><b>${r.done?esc(r.rt)+' · '+(+r.score)+(lbRole==='m'?'%':' impact'):'On '+DAYS[Math.min(6,+r.turn)]}</b></li>`).join('')+'</ol>'+(RO?'<p class="fine">Your own results can\'t be saved to the board. Ask the game\'s owner to share it with you as a Contributor.</p>':'')}
+ catch(e){ok=true;clearTimeout(t);el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now.</p>'}}
+function modes(){const m=get('ia-match',null);
+ open(`<h2>More ways to play</h2><p>The weekly game is the main event. These are extras.</p>
+ <h3>Practice</h3><p>All seven turns now, no waiting, a random species.</p><div class="row"><button class="btn" data-do="pm">Practice as manager</button><button class="btn" data-do="pi">Practice as invader</button></div>
+ <h3>Ghost challenge</h3><p>Defend Europe against a real player's invasion route from this week. Their spreads, hitch-hikes and hiding replay against your management. If nobody else has finished yet, you face your own.</p><div class="row"><button class="btn" data-do="ghost">Face a ghost invader</button></div>
+ <h3>Challenge a friend</h3><p>One of you invades, the other manages. Each turn the invader moves first, then the manager. Play at your own pace. The invader wins by reaching the species' Established target after ${TURNS} turns.</p>
+ <div class="row"><button class="btn" data-do="newm">Start as manager</button><button class="btn" data-do="newi">Start as invader</button></div>
+ <div class="row"><label for="jcode" style="align-self:center">Join with a code</label><input id="jcode" class="inp" maxlength="5" autocomplete="off" placeholder="ABCDE"><button class="btn" data-do="join">Join</button></div>
+ ${m?`<div class="row"><button class="btn" data-do="resume">Resume match ${esc(m.code)}</button></div>`:''}
+ <p class="fine">Ghosts and matches need the game opened on Claude while signed in, with Contributor access. Friends need the game shared with them too.</p>
+ <div class="row"><button class="btn p" data-do="week">Back to this week's game</button></div>`)}
+let unsub=null;
+const needDB=()=>{if(DB&&UID&&!RO)return true;open('<h2>Not available here</h2><p>Ghosts and matches need the game opened on Claude while signed in, with Contributor access to it.</p><div class="row"><button class="btn p" data-close>OK</button></div>');return false};
+function postGhost(){if(!DB||!UID||RO)return;DB.doc('ghosts/'+UID).set({wk:WEEK,sp:S().id,acts:st.rec||{},final:st.final}).catch(()=>{})}
+async function ghostStart(){if(!needDB())return;open('<h2>Ghost challenge</h2><p id="gmsg">Finding a ghost invader…</p>');
+ try{const q=await DB.collection('ghosts').where('wk','==',WEEK).limit(200).get();const gs=q.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.acts),others=gs.filter(g=>g.id!==UID),pool=others.length?others:gs;
+  if(!pool.length){$('gmsg').textContent='No invader has finished this week yet. Finish your own invader game to face your own ghost, or check back later.';return}
+  const g=pool[Math.floor(Math.random()*pool.length)],ps=USR?await USR.profiles([g.id]):{},nm=g.id===UID?'your own':((ps[g.id]&&ps[g.id].name)||'Someone')+"'s",w=loadWeekly('m');
+  if(unsub){unsub();unsub=null}st=newGhost(w.es+101,w.sp,w.ei,{id:g.id,name:nm,acts:g.acts,final:+g.final||0});st.rel=1;sel=null;seen();close();zoom=true;draw();focus();
+  say(`Ghost challenge: ${nm} invasion is under way. All seven turns, no waiting.`)}
+ catch(e){$('gmsg').textContent='Ghosts can\'t be reached right now. Try again shortly.'}}
+function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let k=0;k<5;k++)c+=a[Math.floor(Math.random()*a.length)];return c}
+async function matchNew(role){if(!needDB())return;const code=mkCode(),w=loadWeekly('m');
+ const md={code,sp:w.sp,ei:w.ei,seed:Math.floor(Math.random()*1e9),players:{m:role==='m'?UID:null,i:role==='i'?UID:null},acts:{m:{},i:{}},at:Date.now()};
+ try{await DB.doc('matches/'+code).set(md);enterMatch(code,role,true)}catch(e){say('Could not create the match. Try again shortly.')}}
+async function matchJoin(code){if(!needDB())return;try{const s=await DB.doc('matches/'+code).get();if(!s.exists){say(`No match found with code ${code}.`);return}
+ const p=(s.data()||{}).players||{};const me=p.m===UID?'m':p.i===UID?'i':!p.m?'m':!p.i?'i':null;if(!me){say('That match already has two players.');return}
+ if(p[me]!==UID)await DB.doc('matches/'+code).update({players:{[me]:UID}});enterMatch(code,me)}catch(e){say('Could not join that match. Try again shortly.')}}
+function enterMatch(code,me,fresh){if(!needDB())return;put('ia-match',{code,me});if(unsub)unsub();close();
+ unsub=DB.doc('matches/'+code).onSnapshot(s=>{if(!s.exists)return;const md=s.data(),ns=replay(md,me);ns.opp=(md.players||{})[me==='m'?'i':'m']||null;
+  if(st&&st.kind==='match'&&st.code===code&&!locked()&&ns.week===st.week&&ns.phase===st.phase&&Object.keys(st.rec||{}).length)return;
+  const turned=!st||st.kind!=='match'||st.phase!==ns.phase,was=st&&st.kind==='match'&&st.code===code&&st.done;st=ns;sel=null;zoom=true;draw();if(turned)focus();
+  if(st.done){if(!was)finish();result();return}
+  say(!st.opp?`Waiting for a friend to join with code ${code}.${st.phase===me?' You can move now.':''}`:st.phase===me?`Your move: turn ${st.week}, ${span(st.week)}.`:'Waiting for your opponent to move.')},
+  e=>say('Lost touch with the match. Reopen it from More.'));
+ if(fresh)open(`<h2>Match created</h2><p>Send this code to a friend. They open Invasive Aliens, tap More, and join.</p><p class="code">${code}</p><p class="fine">You are the ${me==='m'?'manager':'invader'}. The invader moves first each turn.</p><div class="row"><button class="btn p" data-close>Start</button></div>`)}
+async function matchSubmit(){const t=st.week,list=(st.rec&&st.rec[t])||[];
+ try{await DB.doc('matches/'+st.code).update({acts:{[st.me]:{[t]:list}}});say('Turn sent. Waiting for your opponent.')}catch(e){say('Could not send your turn. Try again.')}}
+function loadWeekly(r){const s=get(KEY(r),null);return s&&s.v===5&&s.day===WEEK&&s.role===r?s:newGame(WEEK*7919+13,WEEK,r)}
+function catchUp(){let n=0;if(!WKLY()||st.day!==WEEK||!st.rel||st.ld===DN)return 0;st.ld=DN;while(!st.done&&st.week<DOW+1){endTurn(st);n++}if(st.done)finish();if(n)say(`While you were away, ${n} turn${n>1?'s':''} played out without you.`);return n}
+async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-stats',{}),known=st.mark.filter((m,i)=>m==='found'&&st.occ[i]>=0).length;
+ const lines=inv?[`You hold <b>${count(st)}</b> hexes and have <b>${st.ap}</b> growth to spend.`,`The manager has spotted <b>${known}</b> of your populations${st.ai&&st.ai.removed.length?` and removed ${st.ai.removed.length} overnight`:''}.`,`The public reported you in <b>${st.rep.length}</b> place${st.rep.length===1?'':'s'}.`]
+  :[`<b>${st.rep.length}</b> new sighting report${st.rep.length===1?'':'s'} came in overnight.`,`You have <b>${known}</b> confirmed population${known===1?'':'s'} to deal with and <b>${st.ap}</b> effort.`,st.sites.some(i=>st.mark[i]==='found')?'<b>Warning:</b> the alien has been confirmed at a protected site.':'No confirmed populations at protected sites so far.'];
+ open(`<p style="color:var(--mut);margin:0">Morning briefing · ${DAYS[st.week-1]} · ${span(st.week)}</p><h2>${inv?'Your invasion':'The outbreak'}, day ${st.week}</h2><div class="evb" style="margin:8px 0"><b>${E.t}</b> · ${E.d}</div><ul class="brief">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
+ <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-close>${inv?'Start spreading':'Get to work'}</button></div>`);
+ if(DB){try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[st.role]||{})})).filter(r=>typeof r.turn==='number'),n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
+function daily(){if(!WKLY()||!st.rel||st.done||locked())return false;if(newTools())return true;if(st.week>1&&st.brief!==DN){st.brief=DN;save();briefing();return true}return false}
+function startTraining(){if(unsub){unsub();unsub=null}const ti=SPECIES.findIndex(x=>x.train);st=newGame(4242,0,'m',ti,0);st.kind='training';st.rel=1;sel=null;hab=false;close();zoom=true;draw();focus();
+ say('Training: a made-up species near Antwerp. Seven turns, no waiting. Follow the tips.')}
+function welcome(){open(`<p style="color:var(--mut);margin:0">Welcome</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#alien"/></svg><div><h2>Invasive Aliens</h2><div style="color:var(--mut)">A OneSTOP game</div></div></div>
+ <p>Each week a real invasive species arrives somewhere in Europe. You play one turn a day to find it and stop it, or switch sides and try to spread it.</p>
+ <p>First, a quick <b>training round</b> on a made-up species: all seven turns in a few minutes, with tips along the way.</p>
+ <div class="row"><button class="btn p" data-do="train">Start training</button><button class="btn" data-do="skiptrain">Skip to this week's alien</button></div>`)}
+function start(data){const r=get('ia-role','m');st=data&&data.st&&(data.st.v===5)?data.st:loadWeekly(r);
+ if(!get('ia-trained',0)&&!(data&&data.st)){draw();window.claude?.hot?.snapshot?.(()=>({st}));initShared();setTimeout(welcome,200);return}catchUp();seen();save();draw();
+ window.claude?.hot?.snapshot?.(()=>({st}));initShared();const c=car();
+ if(seasonOver(c)&&!(c.rev||{})[c.season||1])setTimeout(review,300);else if(st.done)setTimeout(result,300);else if(!st.rel)release();else if(locked())say(`Today's turn is played. Come back tomorrow for ${span(st.week)}.`);else setTimeout(daily,300)}
+new MutationObserver(()=>{if(st)put('ia-role',st.role)}).observe($('mI'),{attributes:true});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+
+if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>

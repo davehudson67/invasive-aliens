@@ -1,0 +1,295 @@
+const APPS={plant:{name:'PlantAlert',url:'https://onestop-project.eu/',what:'Photograph and report invasive plants you spot, so experts can verify them and act early.'},
+ flat:{name:'Flatworm app',url:'https://onestop-project.eu/',what:'Check under pots and paving, and report flatworms you find, so their spread can be mapped.'}};
+const $=id=>document.getElementById(id),S=()=>SPECIES[st.sp],EN=()=>S().entry[st.ei];
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),DN=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2026,10,30))/864e5),WEEK=Math.floor(DN/7)+1,DOW=DN%7;
+const yr=t=>st.y0+(t-1)*S().ypt,span=t=>{const a=yr(t),b=a+S().ypt-1;return b>a?`${a}–${String(b).slice(-2)}`:`${a}`},locked=()=>st.kind==='match'?!st.done&&st.phase!==st.me:st.day>0&&!st.done&&st.week>DOW+1;
+const KIND=()=>st.kind==='training'?'Training':st.kind==='ghost'?'Ghost challenge':st.kind==='match'?'Match '+st.code:st.day>0?`Week #${st.day}`:'Practice round';
+const WKLY=()=>!st.kind&&st.day>0;
+let st,sel=null,hab=false,zoom=false;
+const SC=20,P=([x,y])=>`${(x*SC).toFixed(1)},${(y*SC).toFixed(1)}`,VW=(HW*(C+.5))*SC,VH=(VS*(R-1)+2*HR)*SC;
+const HEX=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return`${((HR*SC-.5)*Math.cos(a)).toFixed(2)},${((HR*SC-.5)*Math.sin(a)).toFixed(2)}`}).join(' ');
+const BCOL={med:'#e2b860',atl:'#73c25e',cont:'#b9d363',bor:'#3b7a57',alp:'#dbe4ea'};
+const DECO={med:'<use href="#olive"/>',atl:'<use href="#oak"/>',cont:'<use href="#field"/>',bor:'<use href="#pine"/>',alp:'<use href="#peak"/>'};
+const RIVERP=RIVERS.map(r=>`<polyline class="rv" points="${r.map(p=>P(toXY(...p))).join(' ')}"/>`).join('');
+const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
+const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
+// career
+const RANKS=[[0,'Field Surveyor'],[300,'Regional Officer'],[800,'National Coordinator'],[1600,'EU Biosecurity Lead'],[3000,'OneSTOP Fellow']];
+const TOOLS={dog:{r:1,n:'Detector dogs',d:'Search one hex with a trained dog: finds it 9 times in 10, even new arrivals.'},edna:{r:2,n:'eDNA sampling',d:'Sample a hex and its neighbours for DNA traces: tells you if it is in the area, but not exactly where.'}};
+const BADGES={erad:['First eradication','Eradicate a weekly alien as manager.'],sites:['Guardian','Finish a week with all three protected sites safe.'],unstop:['Unstoppable','Reach Unstoppable as the invader.'],harl:['Against the odds','Contain or eradicate the harlequin ladybird.'],
+ streak7:['Every day counts','Play a turn on 7 days in a row.'],ghost:['Ghostbuster','Contain or eradicate a ghost invader.'],match:['Head to head','Win a match against a friend.'],guide:['Naturalist','Unlock every field guide card.'],season:['Season complete','Finish a full career season.']};
+const rankOf=xp=>{let r=0;RANKS.forEach(([x],k)=>{if(xp>=x)r=k});return r};
+function car(){let c=get('ia-career',null);if(!c){c={len:4,start:WEEK,season:1,xp:0,sxp:0,rep:50,weeks:{},legacy:{},badges:[],days:{},rev:{}};put('ia-career',c)}return c}
+function saveCar(c){put('ia-career',c);hdr()}
+function addXP(c,n){const r0=rankOf(c.xp);c.xp+=n;c.sxp=(c.sxp||0)+n;if(rankOf(c.xp)>r0)setTimeout(()=>promo(rankOf(c.xp)),1800);return n}
+function badge(c,k){if(!c.badges.includes(k)){c.badges.push(k);setTimeout(()=>say(`Badge earned: ${BADGES[k][0]}!`),2200)}}
+const seasonEnd=c=>c.start+c.len-1,seasonOver=c=>WEEK>seasonEnd(c);
+const health=c=>Math.max(0,Math.round(100-1.2*Object.values(c.legacy).reduce((t,l)=>t+l.h.length,0)));
+const GATE={vol:2,sent:3,cp:4,hitch:2,hide:3};
+const NEWB=()=>st&&st.kind==='training';
+const unlocked=t=>(!TOOLS[t]||rankOf(car().xp)>=TOOLS[t].r)&&!(NEWB()&&GATE[t]&&st.week<GATE[t]);
+const TNEW={vol:'Volunteer campaigns: check a hex and its six neighbours at once, and double public reports nearby for two turns.',sent:'Sentinel traps: they check their hex automatically at the start of every turn.',cp:'Checkpoints: placed on a city, they stop long-distance jumps into or out of it.',hitch:'Hitch-hiking: jump up to 8 hexes from a city, like real invaders moving with trade.',hide:'Lying low: much harder to find, and no public reports from that hex this turn.'};
+function newTools(){if(!NEWB())return false;const seenT=get('ia-newtool',[]),fresh=Object.keys(GATE).filter(t=>ACTS[st.role].some(a=>a[0]===t)&&GATE[t]===st.week&&!seenT.includes(t));
+ if(!fresh.length)return false;put('ia-newtool',seenT.concat(fresh));open(`<p style="color:var(--mut);margin:0">New today</p><h2>New tool unlocked</h2>${fresh.map(t=>`<div class="real"><p style="margin:0">${TNEW[t]}</p></div>`).join('')}<div class="row"><button class="btn p" data-close>Try it</button></div>`);return true}
+function hdr(){const c=car();$('dayl').textContent=`${RANKS[rankOf(c.xp)][1]} · ${st?KIND():''}`}
+const ACTS={m:[['survey','Survey','this hex'],['vol',null,'hex + ring'],['ctrl','Treat','remove'],['dog','Detector dogs','reliable search'],['edna','eDNA','is it nearby?'],['sent','Sentinel trap','checks every turn'],['cp','Checkpoint','city: blocks jumps']],
+ i:[['grow','Spread','next to you'],['hitch','Hitch-hike','via a city, up to 8 hexes'],['hide','Lie low','harder to find']]};
+function save(){if(WKLY())put(KEY(st.role),st)}
+function seen(){if(S().train)return;const s=get('ia-seen',[]);if(!s.includes(S().id)){s.push(S().id);put('ia-seen',s)}if(s.length===SPECIES.length){const c=car();if(!c.badges.includes('guide')){badge(c,'guide');saveCar(c)}}}
+const placeName=i=>MAP.city[i]?MAP.city[i].n:`Near ${MAP.city[NEARC[i]].n}`;
+function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],removed:[],survived:[],searched:[]};
+ m.setAttribute('viewBox',`0 0 ${VW.toFixed(1)} ${VH.toFixed(1)}`);
+ let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='';
+ for(const i of LANDI){const x=(hx(i)*SC).toFixed(1),y=(hy(i)*SC).toFixed(1),b=MAP.bio[i],cty=MAP.city[i];
+  const fill=hab?`color-mix(in oklab,#2d4f3c,#ff4d6d ${Math.round(st.su[i]*100)}%)`:BCOL[b];
+  h+=`<g class="hx${st.treated.includes(i)?' prot':''}" data-i="${i}" transform="translate(${x} ${y})"><polygon points="${HEX}" fill="${fill}"/>${hab?'':cty?`<use href="#${cty.cap?'tower':'house'}" transform="scale(.85)"/>`:DECO[b]}</g>`;
+  let mk='';const a=st.occ[i],k=st.mark[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
+  if(st.sites.includes(i))mk+=`<use href="#site" x="-9" y="-8"/>`;
+  if(!inv&&zn&&st.week-zn.w<2&&!st.done)mk+=`<polygon points="${HEX}" class="${zn.p?'zp':'zn'}"/>`;
+  if(st.cp.includes(i))mk+='<use href="#cpm" y="11"/>';
+  if(st.sent.includes(i))mk+='<use href="#sent" x="-9" y="7" transform="scale(.9)"/>';
+  if(inv){if(a>=0)mk+=`<g class="pop"><use href="#alien" y="2"/></g>${k==='found'&&!st.done?'<circle r="12.5" class="spot"/>':''}`;
+   else if(ai.removed.includes(i))mk+='<use href="#cross"/>';
+   else if(ai.searched.includes(i)&&!st.done)mk+='<use href="#magr" transform="scale(.8)"/>';
+   if(st.hide.includes(i))mk+='<use href="#hide" x="9" y="-7" transform="scale(.8)"/>'}
+  else if(st.done&&a>=0)mk+=`${k==='found'?'':'<circle r="12" class="miss"/>'}<g class="pop"><use href="#alien" y="2"/></g>`;
+  else if(k==='found')mk+='<g class="pop"><use href="#alien" y="2"/></g>';
+  else if(st.treated.includes(i))mk+='<use href="#shield"/>';
+  else if(sa!==undefined&&st.week-sa<3&&!st.done)mk+=`<use href="#mag" opacity="${[1,.6,.3][st.week-sa]}"/>`;
+  if(st.rep.includes(i))mk+='<g class="pop"><use href="#pin" x="8" y="-4"/></g>';
+  if(i===sel)mk+=`<polygon class="sel" points="${HEX}"/>`;
+  if(mk)top+=`<g transform="translate(${x} ${y})" pointer-events="none">${mk}</g>`}
+ m.innerHTML=h+RIVERP+LBLS+top;hdr();
+ $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
+ $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
+ const E=evAt(st,st.week);$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':`<b>${E.t}</b> · ${E.d}`;
+ $('wk').textContent=st.done?'Game over':`${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · ${span(st.week)}`;
+ const eff=st.done||locked()?0:st.ap;$('effn').textContent=`${eff} ${inv?'growth':'effort'}`;
+ $('pips').style.width=Math.min(100,100*eff/(inv?8:MEFF+5))+'%';
+ $('bUndo').hidden=!(st.undo&&st.undo.length)||locked()||st.done;
+ $('bEnd').textContent=st.done?'Results':locked()?(st.kind==='match'?'Waiting':'Tomorrow'):st.kind==='match'?'Send turn':st.week===TURNS?'Final turn':'End turn';
+ $('bHab').setAttribute('aria-pressed',hab);$('bZoom').setAttribute('aria-pressed',zoom);$('board').classList.toggle('zoom',zoom);inspect();coach()}
+function inspect(){const el=$('insp'),inv=st.role==='i';
+ if(sel===null){el.innerHTML=`<h3>${st.done?'Tap a hex to see its story':'Tap a hex to inspect and act'}</h3><div class="keyrow">${inv?
+  '<span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Yours</span><span><svg viewBox="-13 -13 26 26"><circle r="11" class="spot"/></svg>Spotted</span><span><svg viewBox="-9 -9 18 18"><use href="#magr"/></svg>Searched by manager</span><span><svg viewBox="-9 -9 18 18"><use href="#cross"/></svg>Removed</span><span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Seen by the public</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span>':
+  '<span><svg viewBox="-8 -16 16 18"><use href="#pin"/></svg>Sighting</span><span><svg viewBox="-10 -15 20 22"><use href="#alien"/></svg>Confirmed</span><span><svg viewBox="-9 -9 18 18"><use href="#mag"/></svg>Searched (fades)</span><span><svg viewBox="-9 -10 18 20"><use href="#shield"/></svg>Treated</span><span><svg viewBox="-8 -8 16 16"><use href="#site"/></svg>Protected site</span><span><svg viewBox="-7 -8 14 13"><use href="#sent"/></svg>Sentinel</span><span><svg viewBox="-9 -4 18 8"><use href="#cpm"/></svg>Checkpoint</span>'}</div>`;return}
+ const i=sel,sp=S(),hs=(st.hist[i]||[]).slice(-3),a=st.occ[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
+ let status=inv?(a>=0?(st.mark[i]==='found'?'Yours, and the manager knows':'Yours, undetected'):'Not yours yet'):(st.done?(a>=0?'It was here':'Clear'):st.mark[i]==='found'?'Confirmed population':st.rep.includes(i)?'Sighting reported':'Unknown');
+ if(!inv&&!st.done&&st.mark[i]!=='found'&&sa!==undefined)status+=st.week===sa?' · searched this turn':` · searched ${st.week-sa} turn${st.week-sa>1?'s':''} ago`;
+ if(!inv&&!st.done&&zn&&st.week-zn.w<2)status+=zn.p?' · eDNA positive nearby':' · eDNA negative';
+ const site=st.sites.includes(i)?'<p class="sitenote">Protected nature site: it counts triple if the alien holds it at the end.</p>':'';
+ const acts=st.done||locked()?'':ACTS[st.role].filter(([t])=>unlocked(t)).map(([t,n,c])=>{const w=canAct(st,i,t),nm=n||(appOf(sp)?appOf(sp).name:'Volunteers'),k=cost(st,t);return`<button class="act${w==='ok'?' hot':''}" data-a="${t}" ${w==='ok'?'':'disabled'}><b>${nm}</b><small>${w==='ok'?k+' · '+c:w}</small></button>`}).join('');
+ el.innerHTML=`<h3>${placeName(i)}</h3><div class="meta"><span>${BNAME[MAP.bio[i]]}${MAP.river[i]?' · river':''}${MAP.city[i]?' · city':''}</span><span>Habitat <span class="suit"><i style="width:${Math.round(st.su[i]*100)}%"></i></span> ${Math.round(st.su[i]*100)}%</span><span><b style="color:var(--ink)">${status}</b></span></div>${site}${hs.length?`<ul class="hist">${hs.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="hist">No activity here yet.</p>'}<div class="acts">${acts}</div>`}
+// tutorial
+const TUT=['New here? Yellow pins are public sighting reports. Tap a hex that has a pin.','This panel shows the hex: its habitat, its history and what you can do. Tap Survey to search it.','Spend the rest of your effort, and treat anything you find. Then press End turn.','Each turn brings an event (above the map) and the alien spreads. Searched hexes fade as the information ages. Good luck!'];
+function coach(){const t=get('ia-tut',0),el=$('coach');if(t>=TUT.length||st.kind!=='training'||st.done){el.hidden=true;return}
+ el.hidden=false;el.innerHTML=`<span>${TUT[t]}</span><button data-tut="${t===TUT.length-1?'done':'skip'}">${t===TUT.length-1?'Got it':'Skip'}</button>`}
+function tut(step){const t=get('ia-tut',0);if(t===step){put('ia-tut',t+1);coach()}}
+$('coach').addEventListener('click',e=>{const b=e.target.closest('[data-tut]');if(b){put('ia-tut',99);coach()}});
+function focus(){if(!zoom)return;const b=$('board'),s=$('map'),f=st.occ.map((a,i)=>(st.role==='i'?a>=0:st.mark[i]==='found'||st.rep.includes(i))?i:-1).filter(i=>i>=0),c=f.length?f:[st.entry];
+ const fx=c.reduce((t,i)=>t+hx(i),0)/c.length*SC/VW,fy=c.reduce((t,i)=>t+hy(i),0)/c.length*SC/VH;
+ b.scrollLeft=fx*s.clientWidth-b.clientWidth/2;b.scrollTop=fy*s.clientHeight-b.clientHeight/2}
+const say=t=>{$('msg').textContent=t};
+$('map').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(!g)return;sel=+g.dataset.i;if(st.rep.includes(sel))tut(0);draw()});
+$('insp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||sel===null)return;
+ if(locked()){say(st.kind==='match'?'Waiting for your opponent to move.':`Today's turn is played. Come back tomorrow.`);return}
+ const r=act(st,sel,b.dataset.a);if(r&&r.msg)say(r.msg);if(r&&r.ok){tut(0);tut(1)}save();draw()});
+$('bUndo').addEventListener('click',()=>{if(undo(st)){say('Undone.');save();draw()}});
+$('evb').addEventListener('click',()=>{const E=evAt(st,st.week);open(`<h2>${E.t}</h2><p>${E.d}</p><p class="fine">Every player gets the same events on the same day. They are drawn from: ${EVENTS.map(e=>e.t.toLowerCase()).join(', ')}.</p><div class="row"><button class="btn p" data-close>OK</button></div>`)});
+$('bHab').addEventListener('click',()=>{hab=!hab;draw()});
+$('bZoom').addEventListener('click',()=>{zoom=!zoom;draw();focus()});
+$('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
+$('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
+ const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
+ if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${yr(TURNS)+S().ypt}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
+ newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
+ if(st.role==='i'&&ev)say(head+`The manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}. You have ${st.ap} growth.`)
+ else say(head+`${st.rep.length} sighting report${st.rep.length===1?'':'s'}${ev&&ev.length?`, and a sentinel trap caught it in ${ev.map(placeName).join(', ')}`:''}. You have ${st.ap} effort.`)});
+function switchRole(r){if(st&&st.role===r&&WKLY())return;if(unsub){unsub();unsub=null}st=loadWeekly(r);sel=null;catchUp();seen();save();draw();if(st.done)result();else if(!st.rel)release();else daily()}
+function streak(){if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{});if(s.lastDN!==DN){s.streak=s.lastDN===DN-1?(s.streak||0)+1:1;s.best=Math.max(s.best||0,s.streak);s.lastDN=DN;put('ia-stats',s)}
+ const c=car(),k=DN+st.role;if(!c.days[k]){c.days[k]=1;addXP(c,10);if(s.streak>=7)badge(c,'streak7');saveCar(c)}}
+function waiting(){open(`<h2>See you tomorrow</h2><p>You've played today's ${st.role==='m'?'manager':'invader'} turn. Tomorrow's turn opens in ${nextIn()}.</p><p>${st.role==='m'?'You can also play the invader side of the same outbreak today.':'You can also play the manager side of the same outbreak today.'}</p><div class="row"><button class="btn p" data-close>OK</button><button class="btn" data-do="other">Play the ${st.role==='m'?'invader':'manager'}</button><button class="btn" data-do="career">Your career</button></div>`)}
+const XPR={m:{Eradicated:100,Contained:70,Slowed:40,Overrun:15},i:{Unstoppable:100,Established:70,'Hanging on':30,'Wiped out':10}},REP={Eradicated:15,Contained:8,Slowed:-4,Overrun:-12};
+function finish(){const rt=rating(st),c=car();
+ if(st.kind==='training'){if(!get('ia-trained',0)){put('ia-trained',1);st.xp=addXP(c,50);saveCar(c)}return}
+ if(st.kind==='ghost'){if(['Eradicated','Contained'].includes(rt))badge(c,'ghost');st.xp=addXP(c,['Eradicated','Contained'].includes(rt)?30:10);saveCar(c);return}
+ if(st.kind==='match'){const won=(rt==='Invader wins')===(st.me==='i');if(won)badge(c,'match');st.xp=addXP(c,won?60:20);saveCar(c);return}
+ if(!WKLY()||st.day!==WEEK)return;const s=get('ia-stats',{}),k='lw'+st.role;if(s[k]===WEEK)return;s.played=(s.played||0)+1;if(st.role==='m'&&st.final===0)s.erad=(s.erad||0)+1;s[k]=WEEK;put('ia-stats',s);
+ const safe=st.sites.length-st.slost;let xp=XPR[st.role][rt]+(st.role==='m'?20*safe:10*st.slost);
+ (c.weeks[WEEK]=c.weeks[WEEK]||{sp:S().id})[st.role]={rt,imp:st.imp,bimp:st.bimp};
+ if(st.role==='m'){c.rep=Math.max(0,Math.min(100,c.rep+REP[rt]));c.legacy[WEEK]={sp:S().id,h:st.occ.map((a,i)=>a>=0?i:-1).filter(i=>i>=0)};
+  if(rt==='Eradicated')badge(c,'erad');if(safe===st.sites.length)badge(c,'sites');if(S().id==='harl'&&['Eradicated','Contained'].includes(rt))badge(c,'harl')}
+ else if(rt==='Unstoppable')badge(c,'unstop');
+ st.xp=addXP(c,xp);saveCar(c)}
+function shareText(){const rt=rating(st),sp=S();
+ return`Invasive Aliens ${KIND()} · ${st.role==='m'?'Manager':'Invader'} · ${sp.name}\n${rt}: impact ${st.imp}${st.role==='m'?` (unchecked: ${st.bimp}), ${st.sites.length-st.slost}/${st.sites.length} sites safe`:`, ${st.slost} sites taken`}\n`+st.log.map((w,k)=>(WKLY()?DAYS[k]+' ':'')+(w.join('')||'💤')).join('\n')}
+function lesson(){const sp=S(),ap=appOf(sp);
+ if(st.role==='i'){if(st.jumps>0&&st.final>0)return['People move invaders','Your hitch-hikes did what natural spread could not. Real invasions jump along roads, ports and the plant trade, which is why managers set checkpoints and watch transport hubs.'];
+  if(st.hides>0)return['Staying hidden works','Lying low cut your chances of being found. Small, new populations are the hardest to detect, which is why early-warning traps and public reports matter so much.'];
+  return['Habitat decides success',`Your spread succeeded where habitat suited the ${sp.name.toLowerCase()}. Managers use the same habitat models to decide where to look first.`]}
+ if(st.fn)return['A clean survey is not proof of absence','At least once you searched an occupied hex and saw nothing. Real monitoring repeats visits and models detection probability, because one negative can easily be wrong.'];
+ if(st.slost>0)return['Protect what matters most',`The alien reached ${st.slost} protected site${st.slost>1?'s':''}. Real managers rank sites by value and risk, and put extra surveillance where an invasion would do most harm.`];
+ if(st.fp)return['Not every report is real',`Some sighting reports were misidentifications. Verified photo records${ap?', like those collected through '+ap.name+',':''} stop survey effort going to waste.`];
+ if(st.final===0)return['Early detection pays','You caught it while it was small. The first years after arrival are the cheapest and most effective time to stop an invasion.'];
+ if(st.imp>st.bimp*.6)return['Invasions accelerate','Every new population seeds more. Past a certain size, managers switch from eradication to containment. This is the invasion curve.'];
+ return['Habitat predicts spread',`It spread fastest through the most suitable habitat. Real projects use habitat niche models to aim surveillance where the ${sp.name.toLowerCase()} is most likely to establish.`]}
+function nextIn(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),d=m-n;return`${Math.floor(d/36e5)}h ${Math.floor(d%36e5/6e4)}m`}
+function open(html){$('card').innerHTML='<button class="ib x" data-close aria-label="Close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'+html;$('sheet').classList.add('on');$('card').scrollTop=0}
+const close=()=>$('sheet').classList.remove('on');
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.closest('[data-close]'))close();
+ const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset.do;
+ if(d==='copy'||d==='copyrec'){const t=d==='copy'?shareText():recordText();navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.insertAdjacentHTML('afterend','<textarea class="cp" readonly></textarea>');const ta=b.nextElementSibling;ta.value=t;ta.select()})}
+ if(d==='train'){startTraining()}
+ if(d==='skiptrain'){put('ia-trained',1);close();switchRole('m')}
+ if(d==='practice'||d==='pm'||d==='pi'){if(unsub){unsub();unsub=null}const r=d==='pm'?'m':d==='pi'?'i':st.role;st=newGame(Math.floor(Math.random()*1e9),0,r);st.rel=1;sel=null;seen();close();zoom=true;draw();focus();say('Practice round: all seven turns, no waiting.')}
+ if(d==='week'){close();switchRole(st.role)}
+ if(d==='go'){st.rel=1;st.ld=DN;save();post();close();zoom=true;draw();focus();say(st.role==='m'?`${span(st.week)}. Sighting reports are coming in around ${EN().at}. Tap a hex to act.`:`${span(st.week)}. You have arrived in ${EN().at}. Tap a neighbouring hex and spread.`)}
+ if(d==='other'){close();switchRole(st.role==='m'?'i':'m')}
+ if(d==='board')board();if(d==='guide')guide();if(d==='help')help();if(d==='modes')modes();if(d==='career')career();if(d==='review')review();
+ if(d==='len4'||d==='len12'){const c=car();c.len=d==='len4'?4:12;saveCar(c);career()}
+ if(d==='newseason4'||d==='newseason12'){const c=car();Object.assign(c,{len:d==='newseason4'?4:12,start:WEEK,season:(c.season||1)+1,sxp:0,rep:50,legacy:{},weeks:{}});saveCar(c);close();if(!st.rel)release()}
+ if(d==='ghost')ghostStart();if(d==='newm')matchNew('m');if(d==='newi')matchNew('i');
+ if(d==='join'){const c=($('jcode').value||'').trim().toUpperCase();if(c)matchJoin(c)}
+ if(d==='resume'){const m=get('ia-match',null);if(m)enterMatch(m.code,m.me)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function release(){const sp=S(),en=EN(),inv=st.role==='i';
+ open(`<p style="color:var(--mut);margin:0">${WKLY()?'This week\'s alien · #'+st.day:'Practice round'}</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><h2>${sp.name}</h2><div style="font-style:italic;color:var(--mut)">${sp.latin}</div></div></div>
+ <h3>Released: ${en.at}</h3><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
+ <p><b>Native to:</b> ${sp.native}. <b>How it travels:</b> ${sp.spread}</p>
+ <p>${inv?`<b>You are the invader.</b> Spread through good habitat, hitch-hike via cities and lie low while a manager hunts you. Your impact is hexes held plus 2 for each of the 3 protected sites you take. Reach <b>${tg(st)[0]}</b> to be Established, <b>${tg(st)[1]}</b> to be Unstoppable.`:`<b>You are the manager.</b> ${MEFF} effort a turn to survey, rally volunteers, treat, place sentinel traps and set up checkpoints. Guard the 3 starred protected sites: each one the alien holds at the end counts triple.`}</p>
+ <p>${WKLY()?`One turn a day, Monday to Sunday, ${sp.ypt} year${sp.ypt>1?'s':''} of game time per turn. Each day brings an event that every player shares. Miss a day and it plays out without you.`:`${TURNS} turns, no waiting.`}${WKLY()&&DOW>0&&st.week===1?` <b>You're joining late:</b> you can play the missed turns today to catch up.`:''}</p>
+ <div class="row"><button class="btn p" data-do="go">${inv?'Start spreading':'Start managing'}</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'} instead</button><button class="btn" data-do="help">How to play</button></div>`)}
+const pct=()=>Math.max(0,Math.round(100*(1-st.imp/Math.max(1,st.bimp))));
+function result(){const sp=S(),rt=rating(st),[lt,lb]=lesson(),ap=appOf(sp),s=get('ia-stats',{}),inv=st.role==='i',c=car();
+ const good=st.kind==='match'?(rt==='Invader wins')===(st.me==='i'):['Eradicated','Contained','Unstoppable','Established'].includes(rt),col=good?'var(--ok)':['Overrun','Wiped out'].includes(rt)?'var(--red)':'var(--yel)';
+ const nums=inv?`<div><b>${st.imp}</b><span>impact (${st.final} hexes)</span></div><div><b>${st.slost}/${st.sites.length}</b><span>protected sites taken</span></div><div><b>${st.lost||0}</b><span>removed by the manager</span></div>`:`<div><b>${st.imp}</b><span>impact (${st.final} hexes)</span></div><div><b>${st.sites.length-st.slost}/${st.sites.length}</b><span>protected sites safe</span></div><div><b>${pct()}%</b><span>impact prevented</span></div>`;
+ const wk=SPECIES[(WEEK*3)%NREAL()],extra=st.kind==='training'?`<div class="real"><h3 style="margin-top:0">Training complete</h3><p>Now the real thing. This week's alien is the <b>${wk.name}</b>. One turn a day until Sunday, every tool available, and the invader side to try too.</p><div class="row"><button class="btn p" data-do="week">Play this week's alien</button></div></div>`:st.kind==='ghost'?`<p>You faced ${esc(st.ghost.name)} invasion route. Against the AI manager it reached ${+st.ghost.final} hexes.</p>`:st.kind==='match'?`<p>The target was an impact of ${tg(st)[0]}. It ended at ${st.imp}.</p>`:'';
+ open(`<div class="big" style="color:${col}">${rt}</div><p>${inv?'Invader':'Manager'} · ${sp.name} from ${EN().at}, ${st.y0} to ${yr(TURNS)+sp.ypt}.</p>${extra}
+ <div class="nums">${nums}</div>${st.xp?`<p class="xpline">+${st.xp} career XP · ${RANKS[rankOf(c.xp)][1]}</p>`:''}
+ <pre class="share">${shareText()}</pre><div class="row"><button class="btn p" data-do="copy">Copy result</button>${WKLY()?'<button class="btn" data-do="board">Leaderboard</button>':''}<button class="btn" data-do="career">Your career</button>${WKLY()?`<button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button>`:'<button class="btn" data-do="week">This week\'s game</button>'}<button class="btn" data-do="modes">More ways to play</button></div>
+ <div class="lesson"><h3 style="margin-top:0">${lt}</h3><p>${lb}</p></div>
+ <h3>About the ${sp.name.toLowerCase()}</h3><p>${sp.why} ${sp.spread}</p><p><a href="${NNSS}" target="_blank" rel="noopener">Learn more on the GB Non-Native Species Secretariat site</a></p>
+ ${ap?`<div class="real"><h3 style="margin-top:0">Do this for real</h3><p>${ap.what}</p><a href="${ap.url}" target="_blank" rel="noopener">Open ${ap.name}</a></div>`:''}
+ <div class="nums"><div><b>${s.played||0}</b><span>games finished</span></div><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${s.erad||0}</b><span>eradications</span></div></div>
+ <p class="fine">${WKLY()?'A new alien arrives on Monday. ':''}Part of <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a>, funded by the European Union.</p>`)}
+function promo(r){const t=Object.entries(TOOLS).filter(([,v])=>v.r===r);open(`<p style="color:var(--mut);margin:0">Promotion</p><h2>${RANKS[r][1]}</h2><p>Your work has been noticed. You are now a ${RANKS[r][1]}.</p>${t.map(([,v])=>`<div class="real"><h3 style="margin-top:0">New tool: ${v.n}</h3><p>${v.d}</p></div>`).join('')}<div class="row"><button class="btn p" data-close>Back to work</button><button class="btn" data-do="career">Your career</button></div>`)}
+function miniMap(c){const W=VW,H=VH,cols=['#ff4d6d','#ffb020','#b45cff','#2bb5c4','#ff7ab6','#8bd450','#ff8a3d','#5c9cff','#e0e060','#c08050'];const lw=Object.entries(c.legacy);
+ let s='';for(const i of LANDI){let f='#2d4f3c';lw.forEach(([w,l],n)=>{if(l.h.includes(i))f=cols[SPECIES.findIndex(x=>x.id===l.sp)%cols.length]});s+=`<polygon transform="translate(${(hx(i)*SC).toFixed(1)} ${(hy(i)*SC).toFixed(1)})" points="${HEX}" fill="${f}" stroke="#173d2a" stroke-width="1.5"/>`}
+ return`<svg class="mini" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Your Europe this season">${s}</svg><div class="keyrow">${lw.length?lw.map(([w,l])=>{const sp=SPECIES.find(x=>x.id===l.sp);return`<span><i class="dot" style="background:${cols[SPECIES.indexOf(sp)%cols.length]}"></i>Week ${w}: ${sp.name}, ${l.h.length} hex${l.h.length===1?'':'es'} left</span>`}).join(''):'<span>No invaders left behind yet this season.</span>'}</div>`}
+function recordText(){const c=car(),wk=Object.entries(c.weeks);return`Invasive Aliens · service record\n${RANKS[rankOf(c.xp)][1]} · season ${c.season||1} · ecosystem health ${health(c)}%\n`+wk.map(([w,v])=>`Week ${w} ${SPECIES.find(x=>x.id===v.sp).name}: ${v.m?v.m.rt:'-'} / ${v.i?v.i.rt:'-'}`).join('\n')+`\n${c.badges.length} badge${c.badges.length===1?'':'s'} · A OneSTOP game`}
+function career(){const c=car(),r=rankOf(c.xp),nx=RANKS[r+1],wk=Object.entries(c.weeks).sort((a,b)=>b[0]-a[0]),over=seasonOver(c),h=health(c);
+ const boardMsg=c.rep>=70?'The board is delighted with your work.':c.rep>=40?'The board is watching your results closely.':'The board is worried. They need results.';
+ open(`<p style="color:var(--mut);margin:0">Your career</p><h2>${RANKS[r][1]}</h2>
+ <div class="bar"><i style="width:${nx?Math.round(100*(c.xp-RANKS[r][0])/(nx[0]-RANKS[r][0])):100}%"></i></div><p class="fine" style="margin-top:4px">${c.xp} XP${nx?` · ${nx[0]-c.xp} to ${nx[1]}`:' · top rank'}</p>
+ ${over?`<div class="real"><h3 style="margin-top:0">Season ${c.season||1} is complete</h3><p>Time for your season review.</p><div class="row"><button class="btn p" data-do="review">See your review</button></div></div>`:''}
+ <h3>Season ${c.season||1}: week ${Math.min(c.len,WEEK-c.start+1)} of ${c.len}</h3>
+ <div class="nums"><div><b>${h}%</b><span>ecosystem health</span></div><div><b>${c.rep}</b><span>board confidence</span></div><div><b>${c.sxp||0}</b><span>XP this season</span></div></div><p>${boardMsg}</p>
+ ${WEEK===c.start&&!wk.length?`<p>Season length: <button class="btn${c.len===4?' p':''}" data-do="len4">4 weeks</button> <button class="btn${c.len===12?' p':''}" data-do="len12">12 weeks</button></p>`:''}
+ <h3>Your Europe</h3><p class="fine" style="margin-top:0">Every week you don't eradicate leaves a population behind. They stay on your map, and lower ecosystem health, for the rest of the season.</p>${miniMap(c)}
+ <h3>This season</h3>${wk.length?`<table class="tbl"><thead><tr><th>Week</th><th>Species</th><th>Manager</th><th>Invader</th></tr></thead><tbody>${wk.map(([w,v])=>`<tr><td>${w}</td><td>${SPECIES.find(x=>x.id===v.sp).name}</td><td>${v.m?v.m.rt:'–'}</td><td>${v.i?v.i.rt:'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="fine">Finish a weekly game to start your record.</p>'}
+ <h3>Tools</h3>${Object.values(TOOLS).map(v=>`<p><b>${v.n}</b> ${rankOf(c.xp)>=v.r?'<span class="tag">Unlocked</span>':`<span class="tag sc">${RANKS[v.r][1]}</span>`}<br>${v.d}</p>`).join('')}
+ <h3>Badges</h3><div class="badges">${Object.entries(BADGES).map(([k,[n,d]])=>`<div class="bdg${c.badges.includes(k)?' on':''}"><b>${n}</b><small>${d}</small></div>`).join('')}</div>
+ <p class="fine">Weekly results earn XP: up to 100 for a top rating, plus bonuses for protected sites, and 10 for every day you play a turn. Career progress is saved on this device.</p>
+ <div class="row"><button class="btn" data-do="copyrec">Copy service record</button><button class="btn p" data-close>Back to the game</button></div>`);}
+function review(){const c=car(),wk=Object.entries(c.weeks),ms=wk.filter(([,v])=>v.m),best=ms.sort((a,b)=>(b[1].m.bimp-b[1].m.imp)-(a[1].m.bimp-a[1].m.imp))[0];
+ if(!c.badges.includes('season'))badge(c,'season');c.rev=c.rev||{};c.rev[c.season||1]=1;saveCar(c);
+ open(`<p style="color:var(--mut);margin:0">Season ${c.season||1} review</p><h2>${health(c)>=70?'Europe held up well':health(c)>=40?'A tough season':'Europe is struggling'}</h2>
+ <div class="nums"><div><b>${wk.length}</b><span>weeks played</span></div><div><b>${health(c)}%</b><span>ecosystem health</span></div><div><b>${c.sxp||0}</b><span>XP earned</span></div></div>
+ ${best?`<p><b>Best week:</b> week ${best[0]}, ${SPECIES.find(x=>x.id===best[1].sp).name} (${best[1].m.rt}).</p>`:''}${miniMap(c)}
+ <pre class="share">${recordText()}</pre><div class="row"><button class="btn" data-do="copyrec">Copy service record</button></div>
+ <h3>Start your next season</h3><p>Your rank, tools and badges carry over. Europe and the board start fresh.</p><div class="row"><button class="btn p" data-do="newseason4">4-week season</button><button class="btn" data-do="newseason12">12-week season</button></div>`)}
+function guide(){const s=get('ia-seen',[]);
+ open(`<h2>Field guide</h2><p>Meet an alien in play to unlock its card. ${s.length} of ${SPECIES.filter(x=>!x.train).length} found.</p><div class="gl">${SPECIES.filter(x=>!x.train).map(sp=>s.includes(sp.id)?`<div class="scd"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><h3>${sp.name}</h3><div class="lat">${sp.latin}</div><p><b>From:</b> ${sp.native}</p><p><b>How it spreads:</b> ${sp.spread}</p><p><b>Why it matters:</b> ${sp.why}</p>${sp.entry.filter(e=>e.real).map(e=>`<p><b>${e.real}, ${e.at}:</b> ${e.txt}</p>`).join('')}<div class="bars">${BIO.map(b=>`<span>${BNAME[b]}</span><i style="width:${Math.round(sp.b[b]*100)}%"></i>`).join('')}${sp.rv?`<span>Near rivers</span><i style="width:${Math.round(sp.rv*100)}%;background:#4fb3ea"></i>`:''}${sp.cy?`<span>Cities</span><i style="width:${Math.round(sp.cy*100)}%;background:var(--yel)"></i>`:''}</div><a href="${NNSS}" target="_blank" rel="noopener">Learn more</a>${sp.app?` · <a href="${APPS[sp.app].url}" target="_blank" rel="noopener">${APPS[sp.app].name}</a>`:''}</div>`:`<div class="scd lock"><h3>Undiscovered</h3><p>Keep playing to meet this alien.</p></div>`).join('')}</div>
+ <p class="fine">Bars show how suitable each European biome is in the game (rivers and cities add a bonus), a simplified stand-in for a habitat niche model. Species pictures are cartoons.</p>`)}
+function help(){open(`<h2>How to play</h2><p>Each week one real invasive species arrives in Europe. Play one turn a day, Monday to Sunday, as the manager, the invader, or both. Tap any hex to see its habitat, its history and what you can do there.</p>
+ <h3>Every day</h3><ol class="steps"><li><b>An event</b> shown above the map changes the rules for that turn, like floods, a freight boom or a budget cut. Everyone gets the same events.</li>
+ <li><b>Three starred protected sites</b> count triple if the alien holds them at the end. Your impact score is hexes held plus 2 for each site taken.</li></ol>
+ <h3>Manager: stop it</h3><ol class="steps"><li><b>Yellow pins are public sighting reports.</b> Most are near the real thing, and some are mistakes.</li>
+ <li><b>${MEFF} effort a turn.</b> Survey a hex (1); run a volunteer campaign over a hex and its neighbours, which also doubles nearby reports for two turns (2); treat a hex (2); install a sentinel trap that checks its hex every turn (3); or set up a checkpoint on a city to block long-distance jumps (3). Promotions unlock detector dogs and eDNA sampling.</li>
+ <li><b>A magnifier means searched, nothing seen.</b> It fades over three turns because old information goes out of date. A shield means treated: that hex is protected until next turn.</li>
+ <li><b>Unspent effort carries over</b> (up to 3), and each removal earns +1 next turn (up to 2). Placing traps or checkpoints can be undone within the turn.</li></ol>
+ <h3>Invader: spread it</h3><ol class="steps"><li><b>Growth points grow with you</b>: 3 plus 1 for every 4 hexes you hold, up to 8.</li>
+ <li><b>Spread</b> into a neighbouring hex (1), <b>hitch-hike</b> up to 8 hexes away from a city (2), or <b>lie low</b> in a hex so you are much harder to find (1). Good habitat makes success more likely.</li>
+ <li><b>The manager responds each turn</b> with a growing budget. It follows sightings, guards protected sites, and treats what it has spotted (red ring).</li></ol>
+ <h3>Your career</h3><p>Tap your rank at the top. Weekly results and daily play earn XP for promotions and new tools. Choose a 4- or 12-week season. Every invader you fail to eradicate stays on your map and lowers ecosystem health until the season ends.</p>
+ <div class="row"><button class="btn p" data-close>Got it</button><button class="btn" data-do="guide">Field guide</button></div>
+ <p class="fine">Each hex is roughly 150 km across. Biomes, rivers and suitability scores are simplified for play; the evidence behind them is being checked against published studies. A <a href="https://onestop-project.eu/" target="_blank" rel="noopener">OneSTOP</a> game, funded by the European Union.</p>`)}
+$('bGuide').addEventListener('click',guide);$('bHelp').addEventListener('click',help);$('bBoard').addEventListener('click',board);
+let DB=null,USR=null,UID=null,RO=false,wq=Promise.resolve(),lastP='';
+async function initShared(){try{if(!window.claude?.use)return;[DB,USR]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);UID=USR?await USR.id():null;post()}catch(e){}}
+function summ(g){if(!g||g.day!==WEEK||!g.rel)return null;const b=Math.max(1,g.bimp);return{turn:Math.min(g.week-(g.done?0:1),TURNS),done:!!g.done,final:g.done?g.imp:-1,base:g.bimp,score:g.done?(g.role==='m'?Math.max(0,Math.round(100*(1-g.imp/b))):g.imp):-1,rt:g.done?rating(g):''}}
+function post(){if(!DB||!UID||RO||!st||!WKLY()||st.day!==WEEK)return;const d={wk:WEEK,sp:S().id,m:summ(st.role==='m'?st:get(KEY('m'),null)),i:summ(st.role==='i'?st:get(KEY('i'),null))},k=JSON.stringify(d);
+ if(k===lastP)return;lastP=k;wq=wq.then(()=>DB.doc('scores/'+UID).set(d)).catch(e=>{if(e&&e.code==='invalid_argument')RO=true})}
+let lbRole='m';
+async function board(){open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">Managers rank by impact prevented, invaders by impact. Your name and weekly results are visible to other players.</p>`);
+ document.querySelectorAll('[data-lb]').forEach(b=>b.addEventListener('click',()=>{lbRole=b.dataset.lb;board()}));
+ const el=$('lb');if(!DB){el.innerHTML='<p class="fine">The leaderboard works when the game is opened on Claude while signed in.</p>';return}
+ let ok=false;const t=setTimeout(()=>{if(!ok)el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now. Try again shortly.</p>'},10000);
+ try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();ok=true;clearTimeout(t);
+  const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[lbRole]||{})})).filter(r=>typeof r.turn==='number');
+  rows.sort((a,b)=>(b.done-a.done)||(b.done?(b.score-a.score):b.turn-a.turn));
+  if(!rows.length){el.innerHTML='<p class="fine">Nobody is on this board yet this week.</p>';return}
+  const ps=USR?await USR.profiles(rows.map(r=>r.id)):{};
+  el.innerHTML='<ol class="lb">'+rows.map((r,n)=>`<li class="${r.id===UID?'me':''}"><span>${r.done?n+1:'·'}</span><span>${esc((ps[r.id]&&ps[r.id].name)||'Someone')}${r.id===UID?' (you)':''}</span><b>${r.done?esc(r.rt)+' · '+(+r.score)+(lbRole==='m'?'%':' impact'):'On '+DAYS[Math.min(6,+r.turn)]}</b></li>`).join('')+'</ol>'+(RO?'<p class="fine">Your own results can\'t be saved to the board. Ask the game\'s owner to share it with you as a Contributor.</p>':'')}
+ catch(e){ok=true;clearTimeout(t);el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now.</p>'}}
+function modes(){const m=get('ia-match',null);
+ open(`<h2>More ways to play</h2><p>The weekly game is the main event. These are extras.</p>
+ <h3>Practice</h3><p>All seven turns now, no waiting, a random species.</p><div class="row"><button class="btn" data-do="pm">Practice as manager</button><button class="btn" data-do="pi">Practice as invader</button></div>
+ <h3>Ghost challenge</h3><p>Defend Europe against a real player's invasion route from this week. Their spreads, hitch-hikes and hiding replay against your management. If nobody else has finished yet, you face your own.</p><div class="row"><button class="btn" data-do="ghost">Face a ghost invader</button></div>
+ <h3>Challenge a friend</h3><p>One of you invades, the other manages. Each turn the invader moves first, then the manager. Play at your own pace. The invader wins by reaching the species' Established target after ${TURNS} turns.</p>
+ <div class="row"><button class="btn" data-do="newm">Start as manager</button><button class="btn" data-do="newi">Start as invader</button></div>
+ <div class="row"><label for="jcode" style="align-self:center">Join with a code</label><input id="jcode" class="inp" maxlength="5" autocomplete="off" placeholder="ABCDE"><button class="btn" data-do="join">Join</button></div>
+ ${m?`<div class="row"><button class="btn" data-do="resume">Resume match ${esc(m.code)}</button></div>`:''}
+ <p class="fine">Ghosts and matches need the game opened on Claude while signed in, with Contributor access. Friends need the game shared with them too.</p>
+ <div class="row"><button class="btn p" data-do="week">Back to this week's game</button></div>`)}
+let unsub=null;
+const needDB=()=>{if(DB&&UID&&!RO)return true;open('<h2>Not available here</h2><p>Ghosts and matches need the game opened on Claude while signed in, with Contributor access to it.</p><div class="row"><button class="btn p" data-close>OK</button></div>');return false};
+function postGhost(){if(!DB||!UID||RO)return;DB.doc('ghosts/'+UID).set({wk:WEEK,sp:S().id,acts:st.rec||{},final:st.final}).catch(()=>{})}
+async function ghostStart(){if(!needDB())return;open('<h2>Ghost challenge</h2><p id="gmsg">Finding a ghost invader…</p>');
+ try{const q=await DB.collection('ghosts').where('wk','==',WEEK).limit(200).get();const gs=q.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.acts),others=gs.filter(g=>g.id!==UID),pool=others.length?others:gs;
+  if(!pool.length){$('gmsg').textContent='No invader has finished this week yet. Finish your own invader game to face your own ghost, or check back later.';return}
+  const g=pool[Math.floor(Math.random()*pool.length)],ps=USR?await USR.profiles([g.id]):{},nm=g.id===UID?'your own':((ps[g.id]&&ps[g.id].name)||'Someone')+"'s",w=loadWeekly('m');
+  if(unsub){unsub();unsub=null}st=newGhost(w.es+101,w.sp,w.ei,{id:g.id,name:nm,acts:g.acts,final:+g.final||0});st.rel=1;sel=null;seen();close();zoom=true;draw();focus();
+  say(`Ghost challenge: ${nm} invasion is under way. All seven turns, no waiting.`)}
+ catch(e){$('gmsg').textContent='Ghosts can\'t be reached right now. Try again shortly.'}}
+function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let k=0;k<5;k++)c+=a[Math.floor(Math.random()*a.length)];return c}
+async function matchNew(role){if(!needDB())return;const code=mkCode(),w=loadWeekly('m');
+ const md={code,sp:w.sp,ei:w.ei,seed:Math.floor(Math.random()*1e9),players:{m:role==='m'?UID:null,i:role==='i'?UID:null},acts:{m:{},i:{}},at:Date.now()};
+ try{await DB.doc('matches/'+code).set(md);enterMatch(code,role,true)}catch(e){say('Could not create the match. Try again shortly.')}}
+async function matchJoin(code){if(!needDB())return;try{const s=await DB.doc('matches/'+code).get();if(!s.exists){say(`No match found with code ${code}.`);return}
+ const p=(s.data()||{}).players||{};const me=p.m===UID?'m':p.i===UID?'i':!p.m?'m':!p.i?'i':null;if(!me){say('That match already has two players.');return}
+ if(p[me]!==UID)await DB.doc('matches/'+code).update({players:{[me]:UID}});enterMatch(code,me)}catch(e){say('Could not join that match. Try again shortly.')}}
+function enterMatch(code,me,fresh){if(!needDB())return;put('ia-match',{code,me});if(unsub)unsub();close();
+ unsub=DB.doc('matches/'+code).onSnapshot(s=>{if(!s.exists)return;const md=s.data(),ns=replay(md,me);ns.opp=(md.players||{})[me==='m'?'i':'m']||null;
+  if(st&&st.kind==='match'&&st.code===code&&!locked()&&ns.week===st.week&&ns.phase===st.phase&&Object.keys(st.rec||{}).length)return;
+  const turned=!st||st.kind!=='match'||st.phase!==ns.phase,was=st&&st.kind==='match'&&st.code===code&&st.done;st=ns;sel=null;zoom=true;draw();if(turned)focus();
+  if(st.done){if(!was)finish();result();return}
+  say(!st.opp?`Waiting for a friend to join with code ${code}.${st.phase===me?' You can move now.':''}`:st.phase===me?`Your move: turn ${st.week}, ${span(st.week)}.`:'Waiting for your opponent to move.')},
+  e=>say('Lost touch with the match. Reopen it from More.'));
+ if(fresh)open(`<h2>Match created</h2><p>Send this code to a friend. They open Invasive Aliens, tap More, and join.</p><p class="code">${code}</p><p class="fine">You are the ${me==='m'?'manager':'invader'}. The invader moves first each turn.</p><div class="row"><button class="btn p" data-close>Start</button></div>`)}
+async function matchSubmit(){const t=st.week,list=(st.rec&&st.rec[t])||[];
+ try{await DB.doc('matches/'+st.code).update({acts:{[st.me]:{[t]:list}}});say('Turn sent. Waiting for your opponent.')}catch(e){say('Could not send your turn. Try again.')}}
+function loadWeekly(r){const s=get(KEY(r),null);return s&&s.v===5&&s.day===WEEK&&s.role===r?s:newGame(WEEK*7919+13,WEEK,r)}
+function catchUp(){let n=0;if(!WKLY()||st.day!==WEEK||!st.rel||st.ld===DN)return 0;st.ld=DN;while(!st.done&&st.week<DOW+1){endTurn(st);n++}if(st.done)finish();if(n)say(`While you were away, ${n} turn${n>1?'s':''} played out without you.`);return n}
+async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-stats',{}),known=st.mark.filter((m,i)=>m==='found'&&st.occ[i]>=0).length;
+ const lines=inv?[`You hold <b>${count(st)}</b> hexes and have <b>${st.ap}</b> growth to spend.`,`The manager has spotted <b>${known}</b> of your populations${st.ai&&st.ai.removed.length?` and removed ${st.ai.removed.length} overnight`:''}.`,`The public reported you in <b>${st.rep.length}</b> place${st.rep.length===1?'':'s'}.`]
+  :[`<b>${st.rep.length}</b> new sighting report${st.rep.length===1?'':'s'} came in overnight.`,`You have <b>${known}</b> confirmed population${known===1?'':'s'} to deal with and <b>${st.ap}</b> effort.`,st.sites.some(i=>st.mark[i]==='found')?'<b>Warning:</b> the alien has been confirmed at a protected site.':'No confirmed populations at protected sites so far.'];
+ open(`<p style="color:var(--mut);margin:0">Morning briefing · ${DAYS[st.week-1]} · ${span(st.week)}</p><h2>${inv?'Your invasion':'The outbreak'}, day ${st.week}</h2><div class="evb" style="margin:8px 0"><b>${E.t}</b> · ${E.d}</div><ul class="brief">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
+ <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-close>${inv?'Start spreading':'Get to work'}</button></div>`);
+ if(DB){try{const q=await DB.collection('scores').where('wk','==',WEEK).limit(500).get();const rows=q.docs.map(d=>({id:d.id,...((d.data()||{})[st.role]||{})})).filter(r=>typeof r.turn==='number'),n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
+function daily(){if(!WKLY()||!st.rel||st.done||locked())return false;if(newTools())return true;if(st.week>1&&st.brief!==DN){st.brief=DN;save();briefing();return true}return false}
+function startTraining(){if(unsub){unsub();unsub=null}const ti=SPECIES.findIndex(x=>x.train);st=newGame(4242,0,'m',ti,0);st.kind='training';st.rel=1;sel=null;hab=false;close();zoom=true;draw();focus();
+ say('Training: a made-up species near Antwerp. Seven turns, no waiting. Follow the tips.')}
+function welcome(){open(`<p style="color:var(--mut);margin:0">Welcome</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#alien"/></svg><div><h2>Invasive Aliens</h2><div style="color:var(--mut)">A OneSTOP game</div></div></div>
+ <p>Each week a real invasive species arrives somewhere in Europe. You play one turn a day to find it and stop it, or switch sides and try to spread it.</p>
+ <p>First, a quick <b>training round</b> on a made-up species: all seven turns in a few minutes, with tips along the way.</p>
+ <div class="row"><button class="btn p" data-do="train">Start training</button><button class="btn" data-do="skiptrain">Skip to this week's alien</button></div>`)}
+function start(data){const r=get('ia-role','m');st=data&&data.st&&(data.st.v===5)?data.st:loadWeekly(r);
+ if(!get('ia-trained',0)&&!(data&&data.st)){draw();window.claude?.hot?.snapshot?.(()=>({st}));initShared();setTimeout(welcome,200);return}catchUp();seen();save();draw();
+ window.claude?.hot?.snapshot?.(()=>({st}));initShared();const c=car();
+ if(seasonOver(c)&&!(c.rev||{})[c.season||1])setTimeout(review,300);else if(st.done)setTimeout(result,300);else if(!st.rel)release();else if(locked())say(`Today's turn is played. Come back tomorrow for ${span(st.week)}.`);else setTimeout(daily,300)}
+new MutationObserver(()=>{if(st)put('ia-role',st.role)}).observe($('mI'),{attributes:true});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
