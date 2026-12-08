@@ -39,7 +39,7 @@ function choose(st,k){const D=dlAt(st,st.week),O=D.o[k];(st.dl=st.dl||{})[st.wee
 // Daily ID check (manager): verify one public photo report. A right answer confirms the population or clears the report, saving a survey.
 function idPick(st){const R=st.rep.filter(i=>!st.searched.includes(i)&&st.mark[i]!=='found');return R.length?R[Math.floor(hr(st.seed,'id',st.week)*R.length)]:null}
 function idAnswer(st,r,real){const tr=st.occ[r]>=0,ok=real===tr;(st.idq=st.idq||{})[st.week]={r,real:tr,ok};st.undo=[];
- if(ok){if(tr){st.mark[r]='found';note(st,r,'photo report verified')}else{st.rep=st.rep.filter(i=>i!==r);note(st,r,'photo report was a look-alike')}}return{real:tr,ok}}
+ if(ok){if(tr){st.mark[r]='found';note(st,r,'photo report verified');(st.log[st.week-1]||[]).push('🟨')}else{st.rep=st.rep.filter(i=>i!==r);note(st,r,'photo report was a look-alike')}}return{real:tr,ok}}
 const MD=(st,w,k,d)=>st.md&&st.md.w===w&&st.md[k]!==undefined?st.md[k]:d;
 /*SPECIES*/
 const LANDI=[];for(let i=0;i<N;i++)if(MAP.land[i])LANDI.push(i);

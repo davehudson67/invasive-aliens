@@ -113,7 +113,7 @@ $('bHab').addEventListener('click',()=>{hab=!hab;draw()});
 $('bZoom').addEventListener('click',()=>{zoom=!zoom;draw();focus()});
 $('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
 $('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
- if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null,id:st.idq&&st.idq[t0]?+st.idq[t0].ok:null});st.tt=0;
+ if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null,id:st.idq&&st.idq[t0]?+st.idq[t0].ok:null});st.tt=0;(st.dd=st.dd||{})[t0]=DN;
  const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
  if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${ylab(yr(TURNS)+S().ypt)}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
  newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
@@ -127,13 +127,15 @@ function dilemma(){const D=dlAt(st,st.week),f=t=>t.replace('{sp}',nl(S()));
  <p class="fine">Every player faces the same dilemma today. You can decide later, but before you end the turn.</p>`)}
 const PACE=['Losing ground','Level with it','Slowing it','Ahead of it','Well ahead'];
 function pace(t){if(!st.bc||!st.bc[t-1])return null;const r=count(st)/Math.max(1,st.bc[t-1]);return r<=.3?4:r<=.55?3:r<=.8?2:r<=1?1:0}
-function dayText(t){const sp=S(),L=st.log[t-1]||[],p=pace(t),u=location.protocol==='https:'?'\n'+location.origin+location.pathname:'';
- return`Invasive Aliens · Week #${st.day} · ${DAYS[t-1]} · ${st.role==='m'?'Manager':'Invader'}\n${sp.name}\n${L.join('')||'💤'}\n`+(st.role==='m'?(p===null?'':`${'🟢'.repeat(p+1)}${'⚪'.repeat(4-p)} ${PACE[p]}`):`${count(st)} hexes held`)+u}
-function dayCard(t,ev){const L=st.log[t-1]||[],n=c=>L.filter(x=>x===c).length,p=pace(t),inv=st.role==='i',ch=st.dl&&st.dl[t];
+const todayT=t=>{const T=Object.keys(st.dd||{}).map(Number).filter(k=>st.dd[k]===DN).sort((a,b)=>a-b);return T.length?T:[t]};
+const dayLog=t=>todayT(t).flatMap(k=>st.log[k-1]||[]),dayName=t=>{const T=todayT(t);return T.length>1?`${DAYS[T[0]-1]}–${DAYS[T[T.length-1]-1]}`:DAYS[t-1]};
+function dayText(t){const sp=S(),L=dayLog(t),p=pace(t),u=location.protocol==='https:'?'\n'+location.origin+location.pathname:'';
+ return`Invasive Aliens · Week #${st.day} · ${dayName(t)} · ${st.role==='m'?'Manager':'Invader'}\n${sp.name}\n${L.join('')||'💤'}\n`+(st.role==='m'?(p===null?'':`${'🟢'.repeat(p+1)}${'⚪'.repeat(4-p)} ${PACE[p]}`):`${count(st)} hexes held`)+u}
+function dayCard(t,ev){const L=dayLog(t),n=c=>L.filter(x=>x===c).length,p=pace(t),inv=st.role==='i',ch=st.dl&&st.dl[t];
  const lines=inv?[`You now hold <b>${count(st)}</b> hexes. Established at ${tg(st)[0]} impact, Unstoppable at ${tg(st)[1]}.`,ev?`Overnight the manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}.`:'']
   :[`You confirmed <b>${n('🟨')}</b> population${n('🟨')===1?'':'s'} and removed <b>${n('🟩')}</b>.`,p===null?'':`Against the unchecked spread: <b>${PACE[p]}</b> <span class="pace">${'●'.repeat(p+1)}${'○'.repeat(4-p)}</span>`];
- if(ch!==undefined)lines.push(`Your dilemma: ${dlAt(st,t).o[ch].l.toLowerCase()}.`);
- open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${DAYS[t-1]} done</h2><div class="dayrow">${L.join('')||'💤'}</div><ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
+ todayT(t).forEach(k=>{const c=st.dl&&st.dl[k];if(c!==undefined)lines.push(`${todayT(t).length>1?DAYS[k-1]+'\'s dilemma':'Your dilemma'}: ${dlAt(st,k).o[c].l.toLowerCase()}.`)});
+ open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${dayName(t)} done</h2><div class="dayrow">${L.join('')||'💤'}</div><ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
  <p class="fine">Tomorrow's turn opens in ${nextIn()}. ${t<TURNS?`${TURNS-t} turn${TURNS-t>1?'s':''} to go.`:''}</p>
  <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`)}
 let LASTI=0;document.addEventListener('pointerdown',()=>{const n=Date.now();if(st&&!st.done&&!locked()&&LASTI)st.tt=(st.tt||0)+Math.min(60,(n-LASTI)/1000);LASTI=n},true);
