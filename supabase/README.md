@@ -37,3 +37,18 @@ select count(*) checks, round(avg((data->>'id')::int)*100) pct_right from ia_eve
 select days, count(*) players from (select player_id, count(distinct (data->>'dow')) days from ia_events
  where kind='start' and (data->>'wk')::int = 2 group by 1) d group by 1 order by 1;
 ```
+
+## Daily reminders (web push)
+
+- `ia_push`: one row per device that turned reminders on (push endpoint and keys, chosen hour, time zone, last day sent). Deleted with the player.
+- `ia_push_save` / `ia_push_delete`: called by the game with the player's id and secret.
+- Edge function `ia-push-daily`: sends to everyone whose chosen hour has come in their time zone (up to 2 hours late), once a day, skipping players who already ended a turn that day. Endpoints the push service reports as gone (404/410) are removed.
+- Schedule: pg_cron job `ia-push-daily`, every 15 minutes, calls the function with the scheduler secret.
+- Secrets live in Supabase Vault: `ia_vapid_private`, `ia_vapid_public`, `ia_cron_secret`. Only the service role can read them (`ia_push_config`). The public key is also in `src/ui.js` (`VAPID`); if you ever rotate the keys, update both and every player has to turn reminders on again.
+
+```sql
+-- How many players have reminders on, and at what hours
+select hour, count(*) from ia_push group by 1 order by 1;
+-- Recent scheduler runs
+select id, status_code, left(content,120) from net._http_response order by id desc limit 10;
+```
