@@ -24,9 +24,10 @@ const RIVERP=(()=>{const ALL=Array.from({length:R*C},(_,k)=>k),at=([x,y])=>{let 
  let e=H.findIndex(h=>!MAP.land[h]);const last=e<0?H.length-1:e-1,lh=H[last];pts=pts.slice(0,last+1);
  const sea=NB[lh].filter(n=>!MAP.land[n]);if(sea.length){const tgt=e<0?pts[pts.length-1]:[hx(H[e]),hy(H[e])],
   sn=sea.reduce((a,b)=>((hx(a)-tgt[0])**2+(hy(a)-tgt[1])**2)<=((hx(b)-tgt[0])**2+(hy(b)-tgt[1])**2)?a:b),
-  mid=[(hx(lh)+hx(sn))/2,(hy(lh)+hy(sn))/2];while(pts.length>2&&H[pts.length-1]===lh&&Math.hypot(pts[pts.length-1][0]-hx(lh),pts[pts.length-1][1]-hy(lh))>Math.hypot(mid[0]-hx(lh),mid[1]-hy(lh))*.9)pts.pop();pts.push(mid)}
+  mid=[hx(lh)+(hx(sn)-hx(lh))*.47,hy(lh)+(hy(sn)-hy(lh))*.47];while(pts.length>2&&H[pts.length-1]===lh&&Math.hypot(pts[pts.length-1][0]-hx(lh),pts[pts.length-1][1]-hy(lh))>Math.hypot(mid[0]-hx(lh),mid[1]-hy(lh))*.9)pts.pop();pts.push(mid)}
  return'M'+pts.map(P).join('L')}).filter(Boolean);
- return`<g class="rv">${d.map(x=>`<path d="${x}"/>`).join('')}</g>`})();
+ const clip=LANDI.map(i=>`<polygon transform="translate(${(hx(i)*SC).toFixed(1)} ${(hy(i)*SC).toFixed(1)})" points="${HEX}"/>`).join('');
+ return`<clipPath id="landclip">${clip}</clipPath><g class="rv" clip-path="url(#landclip)">${d.map(x=>`<path d="${x}"/>`).join('')}</g>`})();
 const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
 const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
 // career
