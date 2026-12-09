@@ -13,7 +13,15 @@ const SC=20,P=([x,y])=>`${(x*SC).toFixed(1)},${(y*SC).toFixed(1)}`,VW=(HW*(C+.5)
 const HEX=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return`${((HR*SC-.5)*Math.cos(a)).toFixed(2)},${((HR*SC-.5)*Math.sin(a)).toFixed(2)}`}).join(' ');
 const BCOL={med:'#e2b860',atl:'#73c25e',cont:'#b9d363',bor:'#3b7a57',alp:'#dbe4ea'};
 const DECO={med:'<use href="#olive"/>',atl:'<use href="#oak"/>',cont:'<use href="#field"/>',bor:'<use href="#pine"/>',alp:'<use href="#peak"/>'};
-const RIVERP=RIVERS.map(r=>`<polyline class="rv" points="${r.map(p=>P(toXY(...p))).join(' ')}"/>`).join('');
+// Rivers: smooth Catmull-Rom curves with a gentle deterministic meander, thin at the source and widening to the sea.
+const RIVERP=(()=>{let cas='',body='';RIVERS.forEach((r,ri)=>{const q=r.map(p=>toXY(...p)),pts=[];
+ for(let k=0;k<q.length-1;k++){const p0=q[Math.max(0,k-1)],p1=q[k],p2=q[k+1],p3=q[Math.min(q.length-1,k+2)];
+  for(let t=0;t<1;t+=1/8){const t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);pts.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ pts.push(q[q.length-1]);const n=pts.length;
+ const m=pts.map((p,k)=>{if(k===0||k===n-1)return p;const a=pts[k-1],b=pts[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,w=.05*Math.sin(k*1.1+ri*2.1)*Math.sin(k*.37+ri);return[p[0]-dy/L*w,p[1]+dx/L*w]});
+ const seg=4;for(let k=0;k<n-1;k+=seg){const part=m.slice(k,Math.min(n,k+seg+1)),f=(k+seg/2)/n,w=(1.1+2.9*f).toFixed(2),d='M'+part.map(p=>P(p)).join('L');
+  cas+=`<path d="${d}" stroke-width="${(+w+1.3).toFixed(2)}"/>`;body+=`<path d="${d}" stroke-width="${w}"/>`}});
+ return`<g class="rvc">${cas}</g><g class="rvb">${body}</g>`})();
 const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
 const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
 // career
@@ -57,10 +65,11 @@ function centreOn(i){if(!zoom)return;const b=$('board'),s=$('map');b.scrollTo({l
 const NAMES={survey:'surveyed',vol:'volunteer campaign',ctrl:'treated',sent:'sentinel trap set',cp:'checkpoint set',dog:'detector dog',edna:'eDNA sample',grow:'tried to spread',hitch:'tried to hitch-hike',hide:'lying low'};
 function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],removed:[],survived:[],searched:[]},MK=marks();
  m.setAttribute('viewBox',`0 0 ${VW.toFixed(1)} ${VH.toFixed(1)}`);
- let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='',bt='';
+ let h=`<rect width="${VW.toFixed(1)}" height="${VH.toFixed(1)}" fill="url(#waves)"/>`,top='',bt='',ol='';
  for(const i of LANDI){const x=(hx(i)*SC).toFixed(1),y=(hy(i)*SC).toFixed(1),b=MAP.bio[i],cty=MAP.city[i];
   const fill=hab?`color-mix(in oklab,#2d4f3c,#ff4d6d ${Math.round(st.su[i]*100)}%)`:BCOL[b];
-  h+=`<g class="hx${st.treated.includes(i)?' prot':''}" data-i="${i}" transform="translate(${x} ${y})"><polygon points="${HEX}" fill="${fill}"/>${hab?'':cty?`<use href="#${cty.cap?'tower':'house'}" transform="scale(.85)"/>`:DECO[b]}</g>`;
+  h+=`<g class="hx" data-i="${i}" transform="translate(${x} ${y})"><polygon points="${HEX}" fill="${fill}"/></g>`;
+  ol+=`<g class="ho${st.treated.includes(i)?' prot':''}" transform="translate(${x} ${y})"><polygon points="${HEX}"/>${hab?'':cty?`<use href="#${cty.cap?'tower':'house'}" transform="scale(.85)"/>`:DECO[b]}</g>`;
   let mk='';const a=st.occ[i],k=st.mark[i],sa=st.sAt?st.sAt[i]:undefined,zn=st.zone?st.zone[i]:undefined;
   const tn=tint(i);if(tn)mk+=`<polygon points="${HEX}" class="tint t-${tn}"/>`;
   if(MK.A[i])mk+=`<polygon points="${HEX}" class="area a-${MK.A[i]}"/>`;
@@ -81,7 +90,7 @@ function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],re
   if(MK.B[i])bt+=`<g transform="translate(${x} ${y})" pointer-events="none"><polygon points="${HEX}" class="acted"/>`+MK.B[i].slice(-2).map((t,n,A)=>`<g class="bdgm" transform="translate(${A.length>1?(n?7:-7):0} -10)"><circle r="7.4"/><text y="3.4" text-anchor="middle">${BADGE[t]}</text></g>`).join('')+'</g>';
   if(i===sel)mk+=`<polygon class="sel" points="${HEX}"/>`;
   if(mk)top+=`<g transform="translate(${x} ${y})" pointer-events="none">${mk}</g>`}
- m.innerHTML=h+RIVERP+LBLS+top+bt;hdr();actsBar();
+ m.innerHTML=h+RIVERP+`<g class="hol">${ol}</g>`+LBLS+top+bt;hdr();actsBar();
  $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
  $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
  const E=evAt(st,st.week),ch=st.dl&&st.dl[st.week];$('evb').classList.toggle('dlp',needDl());$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':needDl()?`<b>Today's dilemma:</b> ${dlAt(st,st.week).t}. Tap to decide.`:`<b>${E.t}</b> · ${E.d}${ch!==undefined&&dlOK(st)?` · <i>You chose: ${dlAt(st,st.week).o[ch].l.toLowerCase()}</i>`:''}`;
