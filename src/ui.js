@@ -13,13 +13,20 @@ const SC=20,P=([x,y])=>`${(x*SC).toFixed(1)},${(y*SC).toFixed(1)}`,VW=(HW*(C+.5)
 const HEX=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return`${((HR*SC-.5)*Math.cos(a)).toFixed(2)},${((HR*SC-.5)*Math.sin(a)).toFixed(2)}`}).join(' ');
 const BCOL={med:'#e2b860',atl:'#73c25e',cont:'#b9d363',bor:'#3b7a57',alp:'#dbe4ea'};
 const DECO={med:'<use href="#olive"/>',atl:'<use href="#oak"/>',cont:'<use href="#field"/>',bor:'<use href="#pine"/>',alp:'<use href="#peak"/>'};
-// Rivers: one smooth line each along the real course, clipped to the land hexes so they stop at the coast.
-const RIVERP=(()=>{const d=RIVERS.map(r=>{const q=r.map(p=>toXY(...p)),pts=[];
+// Rivers: one smooth line each along the real course. A river reaching the sea is cut at its last land hex and
+// ends at the middle of that hex's edge facing the sea, so every mouth meets the coast squarely.
+const RIVERP=(()=>{const ALL=Array.from({length:R*C},(_,k)=>k),at=([x,y])=>{let b=0,bd=1e9;for(const k of ALL){const d=(hx(k)-x)**2+(hy(k)-y)**2;if(d<bd){bd=d;b=k}}return b};
+ const d=RIVERS.map(r=>{const q=r.map(p=>toXY(...p));let pts=[];
  for(let k=0;k<q.length-1;k++){const p0=q[Math.max(0,k-1)],p1=q[k],p2=q[k+1],p3=q[Math.min(q.length-1,k+2)];
   for(let t=0;t<1;t+=1/6){const t2=t*t,t3=t2*t,f=(a,b,c,e)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-e)*t2+(-a+3*b-3*c+e)*t3);pts.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
- pts.push(q[q.length-1]);return'M'+pts.map(P).join('L')});
- const clip=LANDI.map(i=>`<polygon transform="translate(${(hx(i)*SC).toFixed(1)} ${(hy(i)*SC).toFixed(1)})" points="${HEX}"/>`).join('');
- return`<clipPath id="landclip">${clip}</clipPath><g class="rv" clip-path="url(#landclip)">${d.map(x=>`<path d="${x}"/>`).join('')}</g>`})();
+ pts.push(q[q.length-1]);const hs=pts.map(at);
+ let s0=hs.findIndex(h=>MAP.land[h]);if(s0<0)return'';pts=pts.slice(s0);const H=hs.slice(s0);
+ let e=H.findIndex(h=>!MAP.land[h]);const last=e<0?H.length-1:e-1,lh=H[last];pts=pts.slice(0,last+1);
+ const sea=NB[lh].filter(n=>!MAP.land[n]);if(sea.length){const tgt=e<0?pts[pts.length-1]:[hx(H[e]),hy(H[e])],
+  sn=sea.reduce((a,b)=>((hx(a)-tgt[0])**2+(hy(a)-tgt[1])**2)<=((hx(b)-tgt[0])**2+(hy(b)-tgt[1])**2)?a:b),
+  mid=[(hx(lh)+hx(sn))/2,(hy(lh)+hy(sn))/2];while(pts.length>2&&H[pts.length-1]===lh&&Math.hypot(pts[pts.length-1][0]-hx(lh),pts[pts.length-1][1]-hy(lh))>Math.hypot(mid[0]-hx(lh),mid[1]-hy(lh))*.9)pts.pop();pts.push(mid)}
+ return'M'+pts.map(P).join('L')}).filter(Boolean);
+ return`<g class="rv">${d.map(x=>`<path d="${x}"/>`).join('')}</g>`})();
 const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
 const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
 // career
