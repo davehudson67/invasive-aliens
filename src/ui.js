@@ -13,15 +13,13 @@ const SC=20,P=([x,y])=>`${(x*SC).toFixed(1)},${(y*SC).toFixed(1)}`,VW=(HW*(C+.5)
 const HEX=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return`${((HR*SC-.5)*Math.cos(a)).toFixed(2)},${((HR*SC-.5)*Math.sin(a)).toFixed(2)}`}).join(' ');
 const BCOL={med:'#e2b860',atl:'#73c25e',cont:'#b9d363',bor:'#3b7a57',alp:'#dbe4ea'};
 const DECO={med:'<use href="#olive"/>',atl:'<use href="#oak"/>',cont:'<use href="#field"/>',bor:'<use href="#pine"/>',alp:'<use href="#peak"/>'};
-// Rivers: smooth Catmull-Rom curves with a gentle deterministic meander, thin at the source and widening to the sea.
-const RIVERP=(()=>{let cas='',body='';RIVERS.forEach((r,ri)=>{const q=r.map(p=>toXY(...p)),pts=[];
+// Rivers: one smooth line each along the real course, clipped to the land hexes so they stop at the coast.
+const RIVERP=(()=>{const d=RIVERS.map(r=>{const q=r.map(p=>toXY(...p)),pts=[];
  for(let k=0;k<q.length-1;k++){const p0=q[Math.max(0,k-1)],p1=q[k],p2=q[k+1],p3=q[Math.min(q.length-1,k+2)];
-  for(let t=0;t<1;t+=1/8){const t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);pts.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
- pts.push(q[q.length-1]);const n=pts.length;
- const m=pts.map((p,k)=>{if(k===0||k===n-1)return p;const a=pts[k-1],b=pts[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,w=.05*Math.sin(k*1.1+ri*2.1)*Math.sin(k*.37+ri);return[p[0]-dy/L*w,p[1]+dx/L*w]});
- const seg=4;for(let k=0;k<n-1;k+=seg){const part=m.slice(k,Math.min(n,k+seg+1)),f=(k+seg/2)/n,w=(1.1+2.9*f).toFixed(2),d='M'+part.map(p=>P(p)).join('L');
-  cas+=`<path d="${d}" stroke-width="${(+w+1.3).toFixed(2)}"/>`;body+=`<path d="${d}" stroke-width="${w}"/>`}});
- return`<g class="rvc">${cas}</g><g class="rvb">${body}</g>`})();
+  for(let t=0;t<1;t+=1/6){const t2=t*t,t3=t2*t,f=(a,b,c,e)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-e)*t2+(-a+3*b-3*c+e)*t3);pts.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ pts.push(q[q.length-1]);return'M'+pts.map(P).join('L')});
+ const clip=LANDI.map(i=>`<polygon transform="translate(${(hx(i)*SC).toFixed(1)} ${(hy(i)*SC).toFixed(1)})" points="${HEX}"/>`).join('');
+ return`<clipPath id="landclip">${clip}</clipPath><g class="rv" clip-path="url(#landclip)">${d.map(x=>`<path d="${x}"/>`).join('')}</g>`})();
 const LBLS=LANDI.filter(i=>MAP.city[i]).map(i=>`<text class="lbl" x="${(hx(i)*SC).toFixed(1)}" y="${(hy(i)*SC+15).toFixed(1)}" text-anchor="middle">${MAP.city[i].n}</text>`).join('');
 const appOf=sp=>sp.app?APPS[sp.app]:null,KEY=r=>'ia5-'+r;
 // career
