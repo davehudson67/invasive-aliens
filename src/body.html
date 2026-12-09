@@ -29,6 +29,7 @@
 .board>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .board.zoom{overflow:auto;overscroll-behavior:contain}
 .board.zoom>svg{position:static;display:block;width:250%;height:auto}
+@media (max-width:560px){.board.zoom>svg{width:330%}}
 .hx{cursor:pointer}
 .hx polygon{stroke:#24513b;stroke-width:1.2}
 .hx:hover polygon{filter:brightness(1.15)}
@@ -44,6 +45,7 @@
 </style>
 <button class="evb" id="evb"></button>
 <div class="board" id="board"><svg id="map" role="img" aria-label="Hex map of Europe"></svg></div>
+<div id="acts" class="todays" hidden></div>
 <style>
 .insp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:118px}
 .insp h3{font-size:17px;margin:0 0 2px}
