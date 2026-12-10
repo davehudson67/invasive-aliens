@@ -138,7 +138,7 @@ $('acts').addEventListener('click',e=>{const c=e.target.closest('[data-hex]');if
 $('mM').addEventListener('click',()=>switchRole('m'));$('mI').addEventListener('click',()=>switchRole('i'));$('mX').addEventListener('click',modes);$('bCar').addEventListener('click',career);
 $('bEnd').addEventListener('click',()=>{if(st.done){result();return}if(st.kind==='match'){if(locked())say('Waiting for your opponent to move.');else matchSubmit();return}if(locked()){waiting();return}
  if(needDl()){dilemma();return}const t0=st.week,ch=st.dl?st.dl[t0]:undefined;logE('turn',{wk:WEEK,role:st.role,kind:st.kind||(WKLY()?'week':'practice'),turn:t0,secs:Math.round(st.tt||0),acts:(st.log[t0-1]||[]).length,dl:ch??null,id:st.idq&&st.idq[t0]?+st.idq[t0].ok:null});st.tt=0;(st.dd=st.dd||{})[t0]=DN;
- const ev=endTurn(st);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
+ const ev=endTurn(st);if(WKLY())postDay(t0);if(WKLY())st.ld=DN;streak();save();post();sel=null;tut(2);draw();
  if(st.done){finish();if(st.role==='i'&&WKLY())postGhost();say(`It is ${ylab(yr(TURNS)+S().ypt)}. ${st.role==='m'?'Here is where it really got to.':`Final count: ${st.final} hexes.`}`);setTimeout(result,1500);return}
  newTools();const E=evAt(st,st.week),head=`${span(st.week)}, ${E.t.toLowerCase()}. `;
  if(st.role==='i'&&ev)say(head+`The manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}. You have ${st.ap} growth.`)
@@ -153,15 +153,32 @@ const PACE=['Losing ground','Level with it','Slowing it','Ahead of it','Well ahe
 function pace(t){if(!st.bc||!st.bc[t-1])return null;const r=count(st)/Math.max(1,st.bc[t-1]);return r<=.3?4:r<=.55?3:r<=.8?2:r<=1?1:0}
 const todayT=t=>{const T=Object.keys(st.dd||{}).map(Number).filter(k=>st.dd[k]===DN).sort((a,b)=>a-b);return T.length?T:[t]};
 const dayLog=t=>todayT(t).flatMap(k=>st.log[k-1]||[]),dayName=t=>{const T=todayT(t);return T.length>1?`${DAYS[T[0]-1]}–${DAYS[T[T.length-1]-1]}`:DAYS[t-1]};
+// Daily leaderboard. Every weekly player faces the same outbreak, so each day is a fair race.
+// Manager: hexes saved = unchecked spread at this turn minus hexes held now. Invader: hexes taken.
+const dayV=t=>st.role==='m'?(st.bc&&st.bc[t-1]!==undefined?st.bc[t-1]-count(st):null):count(st);
+const DUNIT=()=>st.role==='m'?'hexes saved':'hexes taken',RNAME=r=>r==='m'?'managers':'invaders';
+async function postDay(t){const v=dayV(t);(st.dv=st.dv||{})[t]=v;save();if(!ONLINE||v===null||!WKLY()||st.day!==WEEK)return;
+ try{await ensureMe();await rpc('ia_post_day',{...auth(),p_wk:WEEK,p_role:st.role,p_turn:t,p_v:v,p_removed:(st.log[t-1]||[]).filter(x=>x==='🟩').length})}catch(e){}}
+async function dayRank(t,role=st.role){if(!ONLINE)return null;try{return await rpc('ia_day_board',{p_wk:WEEK,p_role:role,p_turn:t,p_id:ME?ME.id:null})}catch(e){return null}}
+const pctOf=R=>R&&R.total>1?Math.round(100*R.beat/(R.total-1)):null;
+function rankHTML(R,t,role=st.role){if(!R||!R.total)return`<p class="fine">No ${RNAME(role)} on today's board yet.</p>`;const p=pctOf(R),mine=R.v!==null&&R.v!==undefined;
+ const head=!mine?'':R.total===1?`<p class="rk">You're the first of the ${RNAME(role)} to finish ${DAYS[t-1]}. Check back later to see how you compare.</p>`
+  :`<p class="rk"><b>#${R.rank}</b> of ${R.total} ${RNAME(role)} so far · ${p>=50?`better than <b>${p}%</b>`:`ahead of ${R.beat}`}</p>`;
+ const mx=Math.max(1,...R.hist),mb=mine&&R.total>1?Math.min(9,Math.floor((R.v-R.min)*10/Math.max(1,R.max-R.min+1))):-1;
+ const hist=R.total>2?`<div class="dhist" aria-hidden="true">${R.hist.map((c,b)=>`<i class="${b===mb?'me':''}" style="height:${6+Math.round(34*c/mx)}px"></i>`).join('')}</div><div class="dhl"><span>fewer</span><span>more ${role==='m'?'saved':'taken'}</span></div>`:'';
+ const top=R.top.map((r,n)=>`<li class="${r.me?'me':''}"><span>${n+1}</span><span>${esc(r.nick)}${r.me?' (you)':''}</span><b>${r.v>0&&role==='m'?'+':''}${r.v}</b></li>`).join('')+(mine&&!R.top.some(r=>r.me)?`<li class="me"><span>${R.rank}</span><span>You</span><b>${R.v}</b></li>`:'');
+ return head+hist+`<ol class="lb">${top}</ol>`}
 function dayText(t){const sp=S(),L=dayLog(t),p=pace(t),u=location.protocol==='https:'?'\n'+location.origin+location.pathname:'';
- return`Invasive Aliens · Week #${st.day} · ${dayName(t)} · ${st.role==='m'?'Manager':'Invader'}\n${sp.name}\n${L.join('')||'💤'}\n`+(st.role==='m'?(p===null?'':`${'🟢'.repeat(p+1)}${'⚪'.repeat(4-p)} ${PACE[p]}`):`${count(st)} hexes held`)+u}
+ const v=st.dv&&st.dv[t],R=st.dr&&st.dr[t],pc=pctOf(R);
+ return`Invasive Aliens · Week #${st.day} · ${dayName(t)} · ${st.role==='m'?'Manager':'Invader'}\n${sp.name}\n${L.join('')||'💤'}\n`+(v===undefined||v===null?'':`${v>0&&st.role==='m'?'+':''}${v} ${DUNIT()}`)+(R&&R.total>1?` · 🏆 #${R.rank} of ${R.total}${pc>=50?` (top ${Math.max(1,100-pc)}%)`:''}`:'')+u}
 function dayCard(t,ev){const L=dayLog(t),n=c=>L.filter(x=>x===c).length,p=pace(t),inv=st.role==='i',ch=st.dl&&st.dl[t];
  const lines=inv?[`You now hold <b>${count(st)}</b> hexes. Established at ${tg(st)[0]} impact, Unstoppable at ${tg(st)[1]}.`,ev?`Overnight the manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}.`:'']
-  :[`You confirmed <b>${n('🟨')}</b> population${n('🟨')===1?'':'s'} and removed <b>${n('🟩')}</b>.`,p===null?'':`Against the unchecked spread: <b>${PACE[p]}</b> <span class="pace">${'●'.repeat(p+1)}${'○'.repeat(4-p)}</span>`];
+  :[`You confirmed <b>${n('🟨')}</b> population${n('🟨')===1?'':'s'} and removed <b>${n('🟩')}</b>.`];
  todayT(t).forEach(k=>{const c=st.dl&&st.dl[k];if(c!==undefined)lines.push(`${todayT(t).length>1?DAYS[k-1]+'\'s dilemma':'Your dilemma'}: ${dlAt(st,k).o[c].l.toLowerCase()}.`)});
- open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${dayName(t)} done</h2><div class="dayrow">${L.join('')||'💤'}</div><ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
+ open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${dayName(t)} done</h2><div class="dayrow">${L.join('')||'💤'}</div>${(()=>{const v=st.dv&&st.dv[t];return v===undefined||v===null?'':`<div class="dscore"><b>${v>0&&!inv?'+':''}${v}</b><span>${DUNIT()} so far${inv?'':'<small>compared with doing nothing</small>'}</span></div><div id="drank"><p class="fine">${ONLINE?'Checking how everyone else did…':''}</p></div>`})()}<ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
  ${get('ia-push',{}).on?'':remindBox('d')}<p class="fine">Tomorrow's turn opens in ${nextIn()}. ${t<TURNS?`${TURNS-t} turn${TURNS-t>1?'s':''} to go.`:''}</p>
- <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`)}
+ <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`);
+ if(ONLINE)dayRank(t).then(R=>{if(!R)return;(st.dr=st.dr||{})[t]=R;save();const el=$('drank');if(el)el.innerHTML=rankHTML(R,t)})}
 let LASTI=0;document.addEventListener('pointerdown',()=>{const n=Date.now();if(st&&!st.done&&!locked()&&LASTI)st.tt=(st.tt||0)+Math.min(60,(n-LASTI)/1000);LASTI=n},true);
 const needId=()=>!!st&&dlOK(st)&&st.role==='m'&&!!st.rel&&!st.done&&!locked()&&st.ido!==st.week&&idPick(st)!==null;
 const photo=(k,id)=>`<div class="idph"><svg viewBox="-50 -50 100 100" role="img" aria-label="Photo from the report"><use href="#${k}-${id}"/></svg></div>`;
@@ -320,9 +337,12 @@ function post(){if(!ONLINE||!st||!WKLY()||st.day!==WEEK)return;const g=summ(st);
  rpc('ia_post_score',{...auth(),p_wk:WEEK,p_role:st.role,p_sp:S().id,p_turn:g.turn,p_done:g.done,p_impact:g.final,p_base:g.base,p_score:g.score,p_rating:g.rt}).catch(()=>{lastP[st.role]=''})}
 function pushCareer(){if(!ONLINE)return;clearTimeout(carT);carT=setTimeout(()=>rpc('ia_save_career',{...auth(),p_data:{career:get('ia-career',null),stats:get('ia-stats',{}),seen:get('ia-seen',[]),trained:get('ia-trained',0)}}).catch(()=>{}),1500)}
 async function pullCareer(){try{const d=await rpc('ia_load_career',auth());if(d&&d.career){put('ia-career',d.career);put('ia-stats',d.stats||{});put('ia-seen',d.seen||[]);if(d.trained)put('ia-trained',1);hdr();return true}}catch(e){}return false}
-async function board(){open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">Managers rank by impact prevented, invaders by impact. Your nickname and weekly results are visible to other players.</p>`);
+let lbView='day',lbDay=null;
+async function board(){const today=Math.min(TURNS,DOW+1);lbDay=lbDay||today;open(`<h2>Leaderboard</h2><p>${S().name}, week #${WEEK}.</p><div class="mode" style="margin:8px 0 4px;grid-template-columns:1fr 1fr"><button data-lv="day" aria-pressed="${lbView==='day'}">Today</button><button data-lv="week" aria-pressed="${lbView==='week'}">This week</button></div>${lbView==='day'?`<div class="daychips">${Array.from({length:today},(_,k)=>`<button class="chip${k+1===lbDay?' on':''}" data-ld="${k+1}">${DAYS[k]}</button>`).join('')}</div>`:''}<div class="mode" style="margin:8px 0;grid-template-columns:1fr 1fr"><button data-lb="m" aria-pressed="${lbRole==='m'}">Managers</button><button class="inv" data-lb="i" aria-pressed="${lbRole==='i'}">Invaders</button></div><div id="lb"><p class="fine">Loading…</p></div><p class="fine">${lbView==='day'?'Daily: managers rank by hexes saved compared with doing nothing, invaders by hexes taken. Everyone plays the same outbreak.':'Weekly: managers rank by impact prevented, invaders by impact.'} Your nickname and results are visible to other players.</p>`);
+ document.querySelectorAll('[data-lv]').forEach(b=>b.addEventListener('click',()=>{lbView=b.dataset.lv;board()}));document.querySelectorAll('[data-ld]').forEach(b=>b.addEventListener('click',()=>{lbDay=+b.dataset.ld;board()}));
  document.querySelectorAll('[data-lb]').forEach(b=>b.addEventListener('click',()=>{lbRole=b.dataset.lb;board()}));
  const el=$('lb');if(!ONLINE){el.innerHTML='<p class="fine">The leaderboard needs an internet connection.</p>';return}
+ if(lbView==='day'){const R=await dayRank(lbDay,lbRole);el.innerHTML=R?rankHTML(R,lbDay,lbRole):'<p class="fine">The leaderboard can\'t be reached right now.</p>';return}
  try{const rows=await rpc('ia_board',{p_wk:WEEK,p_role:lbRole,p_id:ME.id});if(!rows||!rows.length){el.innerHTML='<p class="fine">Nobody is on this board yet this week.</p>';return}
   el.innerHTML='<ol class="lb">'+rows.map((r,n)=>`<li class="${r.me?'me':''}"><span>${r.done?n+1:'·'}</span><span>${esc(r.nick)}${r.me?' (you)':''}</span><b>${r.done?esc(r.rating)+' · '+(+r.score)+(lbRole==='m'?'%':' impact'):'On '+DAYS[Math.min(6,+r.turn)]}</b></li>`).join('')+'</ol>'}
  catch(e){el.innerHTML='<p class="fine">The leaderboard can\'t be reached right now.</p>'}}
@@ -391,7 +411,8 @@ async function briefing(){const inv=st.role==='i',E=evAt(st,st.week),s=get('ia-s
  const lines=inv?[`You hold <b>${count(st)}</b> hexes and have <b>${st.ap}</b> growth to spend.`,`The manager has spotted <b>${known}</b> of your populations${st.ai&&st.ai.removed.length?` and removed ${st.ai.removed.length} overnight`:''}.`,`The public reported you in <b>${st.rep.length}</b> place${st.rep.length===1?'':'s'}.`]
   :[`<b>${st.rep.length}</b> new sighting report${st.rep.length===1?'':'s'} came in overnight.`,`You have <b>${known}</b> confirmed population${known===1?'':'s'} to deal with and <b>${st.ap}</b> effort.`,st.sites.some(i=>st.mark[i]==='found')?'<b>Warning:</b> the alien has been confirmed at a protected site.':'No confirmed populations at protected sites so far.'];
  open(`<p style="color:var(--mut);margin:0">Morning briefing · ${DAYS[st.week-1]} · ${span(st.week)}</p><h2>${inv?'Your invasion':'The outbreak'}, day ${st.week}</h2><div class="evb" style="margin:8px 0"><b>${E.t}</b> · ${E.d}</div><ul class="brief">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
- <p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-do="brief">${inv?'Start spreading':'Get to work'}</button></div>`);
+ <p id="yrank" class="fine"></p><p id="brank" class="fine">${s.streak?`Day streak: ${s.streak}. `:''}</p><div class="row"><button class="btn p" data-do="brief">${inv?'Start spreading':'Get to work'}</button></div>`);
+ if(ONLINE&&st.week>1)dayRank(st.week-1).then(R=>{const el=$('yrank');if(R&&R.v!==null&&R.v!==undefined&&R.total>1&&el)el.innerHTML=`🏆 Yesterday you finished <b>#${R.rank} of ${R.total}</b> ${RNAME(st.role)}${pctOf(R)>=50?`, better than ${pctOf(R)}%`:''}.`});
  if(ONLINE){try{const rows=await rpc('ia_board',{p_wk:WEEK,p_role:st.role,p_id:ME.id})||[],n=rows.length;if(n>1&&$('brank'))$('brank').textContent+=`${n} players are on this week's ${inv?'invader':'manager'} board.`}catch(e){}}}
 function daily(){if(!WKLY()||!st.rel||st.done||locked())return false;if(newTools())return true;if(st.week>1&&st.brief!==DN){st.brief=DN;save();briefing();return true}return false}
 function startTraining(){if(unsub){unsub();unsub=null}const ti=SPECIES.findIndex(x=>x.train);st=newGame(4242,0,'m',ti,0);st.kind='training';st.rel=1;sel=null;hab=false;close();zoom=true;draw();focus();

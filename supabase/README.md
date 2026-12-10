@@ -52,3 +52,14 @@ select hour, count(*) from ia_push group by 1 order by 1;
 -- Recent scheduler runs
 select id, status_code, left(content,120) from net._http_response order by id desc limit 10;
 ```
+
+## Daily leaderboard
+
+- `ia_daily`: one row per player, week, role and turn. `v` is hexes saved compared with the unchecked spread (manager) or hexes taken (invader), after that turn. Everyone in a week plays the same outbreak, so the race is fair.
+- `ia_post_day`: posted by the game after each weekly turn (checks the player's secret and that the numbers are in range).
+- `ia_day_board(wk, role, turn, id)`: total players, your rank and score, how many you beat, the top 5 and a 10-bin histogram.
+
+```sql
+-- How many players finished each day this week, and the spread of scores
+select turn, role, count(*), min(v), round(avg(v),1) avg, max(v) from ia_daily where wk=2 group by 1,2 order by 1,2;
+```
