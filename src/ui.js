@@ -100,7 +100,7 @@ function draw(){const sp=S(),m=$('map'),inv=st.role==='i',ai=st.ai||{found:[],re
  $('spName').textContent=sp.name;$('spLatin').textContent=sp.latin;$('spUse').setAttribute('href','#sp-'+sp.id);
  $('mM').setAttribute('aria-pressed',WKLY()&&!inv);$('mI').setAttribute('aria-pressed',WKLY()&&inv);$('mX').setAttribute('aria-pressed',!WKLY());
  const E=evAt(st,st.week),ch=st.dl&&st.dl[st.week];$('evb').classList.toggle('dlp',needDl());$('evb').innerHTML=st.done?'<b>Game over</b> · tap any hex to see its story':needDl()?`<b>Today's dilemma:</b> ${dlAt(st,st.week).t}. Tap to decide.`:`<b>${E.t}</b> · ${E.d}${ch!==undefined&&dlOK(st)?` · <i>You chose: ${dlAt(st,st.week).o[ch].l.toLowerCase()}</i>`:''}`;
- $('wk').textContent=st.done?'Game over':`${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · ${span(st.week)}`;
+ $('wk').textContent=st.done?'Game over':`${WKLY()?DAYS[st.week-1]:'Turn '+st.week} · ${span(st.week)}`;$('tl').innerHTML=tlHTML();
  const eff=st.done||locked()?0:st.ap;$('effn').textContent=`${eff} ${inv?'growth':'effort'}`;
  $('pips').style.width=Math.min(100,100*eff/(inv?8:MEFF+5))+'%';
  $('bUndo').hidden=!(st.undo&&st.undo.length)||locked()||st.done;
@@ -258,12 +258,20 @@ document.addEventListener('click',e=>{const a=e.target.closest('.real a[href^="h
 const griisH=sp=>{const g=GRIIS[sp.id];if(!g)return'';const L=g.split(',');return`<details class="sci"><summary><b>On ${L.length} national lists</b> of introduced species in Europe</summary><p>${L.join(', ')}.</p><p class="fine">From each country's <a href="${GRIIS_URL}" target="_blank" rel="noopener">Global Register of Introduced and Invasive Species</a> (GRIIS), via GBIF, December 2026. Lists can lag behind new records, so a missing country does not mean the species is absent.</p></details>`};
 const sciH=sp=>{const x=SCI[sp.id];if(!x)return'';return`<details class="sci"><summary><b>The science</b> · confidence: ${x.c}</summary><p>${x.sp}</p><p>${x.ct}</p><p class="fine">Sources: ${x.r.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</p></details>`};
 const hardH=sp=>sp.ctrl<=.3?`<p><b>A hard one:</b> in real life treatment rarely works on the ${nl(sp)}, and the same goes here. Winning means finding it early, slowing it and keeping it out of the protected sites.</p>`:'';
+// Timeline: the week's turns and the real years they stand for.
+const short=t=>{const sp=S();if(sp.ypt<1){const y=yr(t);return(y%1?'Aut ':'Spr ')+String(Math.floor(y)).slice(-2)}return span(t).replace(/^(\d{4})–(\d\d)$/,"$1–$2")};
+const scaleTxt=()=>{const sp=S(),y=sp.ypt,tot=y*TURNS;return y<1?'half a year':y===1?'one year':`${y} years`};
+const totTxt=()=>{const tot=S().ypt*TURNS;return tot===3.5?'three and a half years':tot%1?`${tot} years`:`${tot} years`};
+function tlHTML(stat){const N=TURNS,lab=k=>WKLY()?DAYS[k-1]:'T'+k;
+ return`<ol class="tls">${Array.from({length:N},(_,k)=>{const t=k+1,done=!stat&&(t<st.week||st.done),now=!stat&&t===st.week&&!st.done,L=st.log[t-1]||[];
+  return`<li class="${done?'done':''}${now?' now':''}"><b>${lab(t)}</b><span>${short(t)}</span>${done?`<i>${L.slice(-1)[0]||'✓'}</i>`:now?'<i>▲</i>':''}</li>`}).join('')}</ol>`}
+function storyLine(){const sp=S(),a=span(1),z=span(TURNS);return`The story starts in <b>${sp.ypt<1?ylab(yr(1)):yr(1)}</b>. Each ${WKLY()?'day of this week':'turn'} is <b>${scaleTxt()}</b> in the real world: ${WKLY()?'Monday':'turn 1'} is ${a}, ${WKLY()?'Sunday':'turn '+TURNS} is ${z}. By the end, ${totTxt()} will have passed.`}
 function release(){const sp=S(),en=EN(),inv=st.role==='i';
  open(`<p style="color:var(--mut);margin:0">${WKLY()?'This week\'s alien · #'+st.day:'Practice round'}</p><div class="rel"><svg class="pic" viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><h2>${sp.name}</h2><div style="font-style:italic;color:var(--mut)">${sp.latin}</div></div></div>
- <h3>Released: ${en.at}</h3><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
+ <h3>Released: ${en.at}</h3><div class="tlbox"><p>${storyLine()}</p>${tlHTML(1)}</div><p>${en.real?`<span class="tag">Real history, ${en.real}</span> `:'<span class="tag sc">Scenario</span> '}${en.txt}</p>
  <p><b>Native to:</b> ${sp.native}. <b>How it travels:</b> ${sp.spread}</p> ${griisH(sp)}${inv?'':hardH(sp)}
  <p>${inv?`<b>You are the invader.</b> Spread through good habitat, hitch-hike via cities and lie low while a manager hunts you. Your impact is hexes held plus 2 for each of the 3 protected sites you take. Reach <b>${tg(st)[0]}</b> to be Established, <b>${tg(st)[1]}</b> to be Unstoppable.`:`<b>You are the manager.</b> ${MEFF} effort a turn to survey, rally volunteers, treat, place sentinel traps and set up checkpoints. Guard the 3 starred protected sites: each one the alien holds at the end counts triple.`}</p>
- <p>${WKLY()?`One turn a day, Monday to Sunday, ${sp.ypt<1?'half a year':sp.ypt+' year'+(sp.ypt>1?'s':'')} of game time per turn. Each day brings an event that every player shares. Miss a day and it plays out without you.`:`${TURNS} turns, no waiting.`}${WKLY()&&DOW>0&&st.week===1?` <b>You're joining late:</b> you can play the missed turns today to catch up.`:''}</p>
+ <p>${WKLY()?`One turn a day, Monday to Sunday. Each day brings an event that every player shares. Miss a day and it plays out without you.`:`${TURNS} turns, no waiting.`}${WKLY()&&DOW>0&&st.week===1?` <b>You're joining late:</b> you can play the missed turns today to catch up.`:''}</p>
  <div class="row"><button class="btn p" data-do="go">${inv?'Start spreading':'Start managing'}</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'} instead</button><button class="btn" data-do="help">How to play</button></div>`)}
 const pct=()=>Math.max(0,Math.round(100*(1-st.imp/Math.max(1,st.bimp))));
 function result(){const sp=S(),rt=rating(st),[lt,lb]=lesson(),ap=appOf(sp),s=get('ia-stats',{}),inv=st.role==='i',c=car();
