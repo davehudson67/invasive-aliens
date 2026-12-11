@@ -444,8 +444,9 @@ const LNB=NB.map(a=>a.filter(j=>MAP.land[j]));
 function nearLand(lon,lat){const[x,y]=toXY(lon,lat);let b=LANDI[0],bd=1e9;for(const i of LANDI){const d=Math.hypot(hx(i)-x,hy(i)-y);if(d<bd){bd=d;b=i}}return b}
 const NEARC=Array.from({length:N},(_,i)=>{let b=null,bd=1e9;for(let j=0;j<N;j++)if(MAP.city[j]){const d=Math.hypot(hx(i)-hx(j),hy(i)-hy(j));if(d<bd){bd=d;b=j}}return b});
 const hdist=(a,b)=>Math.hypot(hx(a)-hx(b),hy(a)-hy(b))/HW;
-// Personal luck: weekly games add a per-player luck number, used only for the player's own rolls: searches, treatments,
-// dogs, volunteers, traps, the photo check (and the AI manager's rolls in invader games). The outbreak itself stays shared.
+// Personal luck: weekly games add a per-player luck number, used for the player's own rolls (searches, treatments, dogs,
+// volunteers, traps, photo check, the AI manager in invader games), public reports and where long-distance jumps land.
+// Spread between neighbouring hexes, events, sites and dilemmas stay shared.
 const PS=st=>((st.seed^(st.lk||0))>>>0);
 function hr(seed,...a){let h=(seed>>>0)^0x9e3779b9;for(let x of a){if(typeof x==='string'){let s=7;for(const ch of x)s=Math.imul(s^ch.charCodeAt(0),16777619);x=s}h=Math.imul(h^((x|0)+0x7f4a7c15),2654435761);h^=h>>>15}h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
 function suitOf(sp,i){if(!MAP.land[i])return 0;return Math.min(1,sp.b[MAP.bio[i]]+(MAP.river[i]?sp.rv:0)+(MAP.city[i]?sp.cy:0))}
@@ -460,15 +461,15 @@ function spread(st,wk,prot,cp){const sp=SPP(st),E=evAt(st,wk),add=new Set(),blk=
  st.occ.forEach((a,i)=>{if(a<1)return;
   LNB[i].forEach(j=>{if(st.occ[j]<0&&hr(st.seed,'s',wk,i,j)<sp.rate*rm*(MAP.river[j]?E.riv||1:1)*st.su[j])add.add(j)});
   if(!blk(i)&&hr(st.seed,'j',wk,i)<sp.jump*jm){const near=LANDI.filter(j=>hdist(i,j)<6);
-   const j=near[pick(near.map(j=>st.su[j]*(MAP.city[j]?4:1)),hr(st.seed,'jt',wk,i))];if(st.occ[j]<0&&!blk(j))add.add(j)}});
+   const j=near[pick(near.map(j=>st.su[j]*(MAP.city[j]?4:1)),hr(PS(st),'jt',wk,i))];if(st.occ[j]<0&&!blk(j))add.add(j)}});
  st.occ=st.occ.map(a=>a<0?a:a+1);add.forEach(j=>{if(!prot.includes(j))st.occ[j]=0})}
 function baseline(st){const b={seed:st.seed,lk:st.lk,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:[...st.occ],cs:[]};for(let w=1;w<=TURNS;w++){spread(b,w,[],[]);b.cs.push(count(b))}return b}
 function reports(st,wk){const sp=SPP(st),E=evAt(st,wk),out=new Set(),occd=[],hid=st.hide||[],aw=st.aware||[];
  st.occ.forEach((a,i)=>{if(a<0)return;occd.push(i);if(hid.includes(i))return;
   const boost=(aw.some(w=>w.u>=wk&&hdist(w.c,i)<2.6)?2:1)*(E.rep||1)*MD(st,wk-1,'rep',1);
-  if(hr(st.seed,'r',wk,i)<Math.min(.85,(.12+.1*a)*sp.vis*boost))out.add(hr(st.seed,'rl',wk,i)<.25&&LNB[i].length?LNB[i][Math.floor(hr(st.seed,'rn',wk,i)*LNB[i].length)]:i)});
- if(st.role==='m'&&wk===1&&occd.length){const i=occd[Math.floor(hr(st.seed,'r1')*occd.length)];out.add(hr(st.seed,'r1b')<.6||!LNB[i].length?i:LNB[i][0])}
- for(let f=0,nf=Math.round((E.fake||1)*MD(st,wk-1,'fake',1));f<nf;f++)if(hr(st.seed,'f',wk,f)<.45&&occd.length){const o=occd[0],near=LANDI.filter(j=>hdist(o,j)<5);out.add(near[Math.floor(hr(st.seed,'fc',wk,f)*near.length)])}
+  if(hr(PS(st),'r',wk,i)<Math.min(.85,(.12+.1*a)*sp.vis*boost))out.add(hr(PS(st),'rl',wk,i)<.25&&LNB[i].length?LNB[i][Math.floor(hr(PS(st),'rn',wk,i)*LNB[i].length)]:i)});
+ if(st.role==='m'&&wk===1&&occd.length){const i=occd[Math.floor(hr(PS(st),'r1')*occd.length)];out.add(hr(PS(st),'r1b')<.6||!LNB[i].length?i:LNB[i][0])}
+ for(let f=0,nf=Math.round((E.fake||1)*MD(st,wk-1,'fake',1));f<nf;f++)if(hr(PS(st),'f',wk,f)<.45&&occd.length){const o=occd[0],near=LANDI.filter(j=>hdist(o,j)<5);out.add(near[Math.floor(hr(PS(st),'fc',wk,f)*near.length)])}
  return[...out]}
 function pickSites(st){const c=LANDI.filter(i=>!MAP.city[i]&&hdist(i,st.entry)>=2.5&&hdist(i,st.entry)<=8&&st.su[i]>=.45).sort((a,b)=>hr(st.es,'site',a)-hr(st.es,'site',b)),out=[];
  for(const i of c){if(out.every(j=>hdist(i,j)>=3))out.push(i);if(out.length===3)break}return out}
