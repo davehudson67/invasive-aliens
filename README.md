@@ -60,3 +60,7 @@ Species values follow the evidence document (spread speed, jumps, detection, con
 Each turn opens with a dilemma (same for every player that day). Managers then get a 20-second photo check: one public report, showing the real species or its native look-alike (cartoons `lk-*` in `src/head.html`, tips in `LOOK` in `src/species.js`). A right answer confirms the population or clears the report. Ending a weekly turn shows a shareable day card.
 
 Ten species rotate weekly, so each comes back every 10 weeks. Every species has three starting points (real history first, then scenarios), and each return uses the next one, giving 30 different weeks before any repeat. Events and dilemmas are reshuffled every week too.
+
+## Luck
+
+Everyone in a week plays the same outbreak: species, start, spread between neighbouring hexes, jump destinations, public reports, events, sites and dilemmas are shared, so the daily leaderboard is a fair race. Each weekly game also gets its own luck number (`lk`), used only for the player's own rolls: searches, treatments, dogs, volunteers, traps and the photo check. In bot tests luck moves a score by about ±3 hexes against an 11-hex gap between a good and a random player, and 23 of 40 players end on a different map (7 without it). The day card says whether it was a lucky or unlucky day compared with the odds.

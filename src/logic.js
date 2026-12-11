@@ -37,7 +37,7 @@ const nl=sp=>/^(Raccoon|Harlequin|Common)/.test(sp.name)?sp.name[0].toLowerCase(
 function dlAt(st,wk){const L=DILEMMAS[st.role],o=L.map((_,k)=>k).sort((a,b)=>hr(st.es,'dl',st.role,a)-hr(st.es,'dl',st.role,b));return L[o[(wk-1)%L.length]]}
 function choose(st,k){const D=dlAt(st,st.week),O=D.o[k];(st.dl=st.dl||{})[st.week]=k;st.md={w:st.week,...O.e};st.nap=O.e.nap||0;if(O.e.ap)st.ap=Math.max(0,st.ap+O.e.ap);st.undo=[];return O}
 // Daily ID check (manager): verify one public photo report. A right answer confirms the population or clears the report, saving a survey.
-function idPick(st){const R=st.rep.filter(i=>!st.searched.includes(i)&&st.mark[i]!=='found');return R.length?R[Math.floor(hr(st.seed,'id',st.week)*R.length)]:null}
+function idPick(st){const R=st.rep.filter(i=>!st.searched.includes(i)&&st.mark[i]!=='found');return R.length?R[Math.floor(hr(PS(st),'id',st.week)*R.length)]:null}
 function idAnswer(st,r,real){const tr=st.occ[r]>=0,ok=real===tr;(st.idq=st.idq||{})[st.week]={r,real:tr,ok};st.undo=[];
  if(ok){if(tr){st.mark[r]='found';note(st,r,'photo report verified');(st.log[st.week-1]||[]).push('🟨')}else{st.rep=st.rep.filter(i=>i!==r);note(st,r,'photo report was a look-alike')}}return{real:tr,ok}}
 const MD=(st,w,k,d)=>st.md&&st.md.w===w&&st.md[k]!==undefined?st.md[k]:d;
@@ -47,6 +47,9 @@ const LNB=NB.map(a=>a.filter(j=>MAP.land[j]));
 function nearLand(lon,lat){const[x,y]=toXY(lon,lat);let b=LANDI[0],bd=1e9;for(const i of LANDI){const d=Math.hypot(hx(i)-x,hy(i)-y);if(d<bd){bd=d;b=i}}return b}
 const NEARC=Array.from({length:N},(_,i)=>{let b=null,bd=1e9;for(let j=0;j<N;j++)if(MAP.city[j]){const d=Math.hypot(hx(i)-hx(j),hy(i)-hy(j));if(d<bd){bd=d;b=j}}return b});
 const hdist=(a,b)=>Math.hypot(hx(a)-hx(b),hy(a)-hy(b))/HW;
+// Personal luck: weekly games add a per-player luck number, used only for the player's own rolls: searches, treatments,
+// dogs, volunteers, traps, the photo check (and the AI manager's rolls in invader games). The outbreak itself stays shared.
+const PS=st=>((st.seed^(st.lk||0))>>>0);
 function hr(seed,...a){let h=(seed>>>0)^0x9e3779b9;for(let x of a){if(typeof x==='string'){let s=7;for(const ch of x)s=Math.imul(s^ch.charCodeAt(0),16777619);x=s}h=Math.imul(h^((x|0)+0x7f4a7c15),2654435761);h^=h>>>15}h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
 function suitOf(sp,i){if(!MAP.land[i])return 0;return Math.min(1,sp.b[MAP.bio[i]]+(MAP.river[i]?sp.rv:0)+(MAP.city[i]?sp.cy:0))}
 function pick(w,u){const tot=w.reduce((a,b)=>a+b,0);u*=tot;for(let i=0;i<w.length;i++){u-=w[i];if(u<=0)return i}return w.length-1}
@@ -62,7 +65,7 @@ function spread(st,wk,prot,cp){const sp=SPP(st),E=evAt(st,wk),add=new Set(),blk=
   if(!blk(i)&&hr(st.seed,'j',wk,i)<sp.jump*jm){const near=LANDI.filter(j=>hdist(i,j)<6);
    const j=near[pick(near.map(j=>st.su[j]*(MAP.city[j]?4:1)),hr(st.seed,'jt',wk,i))];if(st.occ[j]<0&&!blk(j))add.add(j)}});
  st.occ=st.occ.map(a=>a<0?a:a+1);add.forEach(j=>{if(!prot.includes(j))st.occ[j]=0})}
-function baseline(st){const b={seed:st.seed,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:[...st.occ],cs:[]};for(let w=1;w<=TURNS;w++){spread(b,w,[],[]);b.cs.push(count(b))}return b}
+function baseline(st){const b={seed:st.seed,lk:st.lk,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:[...st.occ],cs:[]};for(let w=1;w<=TURNS;w++){spread(b,w,[],[]);b.cs.push(count(b))}return b}
 function reports(st,wk){const sp=SPP(st),E=evAt(st,wk),out=new Set(),occd=[],hid=st.hide||[],aw=st.aware||[];
  st.occ.forEach((a,i)=>{if(a<0)return;occd.push(i);if(hid.includes(i))return;
   const boost=(aw.some(w=>w.u>=wk&&hdist(w.c,i)<2.6)?2:1)*(E.rep||1)*MD(st,wk-1,'rep',1);
@@ -75,9 +78,9 @@ function pickSites(st){const c=LANDI.filter(i=>!MAP.city[i]&&hdist(i,st.entry)>=
 function finalize(st){st.final=count(st);st.imp=impOf(st);st.slost=st.sites.filter(i=>st.occ[i]>=0).length}
 function setBase(st,b){st.base=count(b);st.bimp=impOf(b);if(b.cs)st.bc=b.cs}
 const NREAL=()=>SPECIES.filter(s=>!s.train).length;
-function newGame(seed,day,role,spi,eii){const si=spi??(day>0?(day*3)%NREAL():Math.floor(hr(seed,'sp')*NREAL())),sp=SPECIES[si];
+function newGame(seed,day,role,spi,eii,lk){const si=spi??(day>0?(day*3)%NREAL():Math.floor(hr(seed,'sp')*NREAL())),sp=SPECIES[si];
  const ei=eii??(day>0?Math.floor((day-1)/NREAL())%sp.entry.length:Math.floor(hr(seed,'ent')*sp.entry.length)),en=sp.entry[ei],e=nearLand(en.lon,en.lat),su=Array.from({length:N},(_,i)=>+suitOf(sp,i).toFixed(3));
- const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[2026])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
+ const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,lk:(lk||0)>>>0,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[2026])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
   hist:{},rep:[],searched:[],sAt:{},zone:{},treated:[],sent:[],cp:[],aware:[],hide:[],ai:null,week:1,ap:role==='m'?MEFF:3,k:0,bonus:0,log:[[]],fn:false,fp:false,jumps:0,hides:0,removed:0,done:false};
  st.sites=pickSites(st);st.occ[e]=1;
  if(role==='m'){spread(st,-1,[],[]);spread(st,0,[],[]);if(count(st)<2&&LNB[e].length){const j=LNB[e].reduce((b,j)=>su[j]>su[b]?j:b,LNB[e][0]);st.occ[j]=0}
@@ -94,18 +97,19 @@ function canAct(st,i,t){if(st.done||!MAP.land[i])return'';const o=st.occ[i];
  return st.ap<cost(st,t)?'Not enough':'ok'}
 function act(st,i,t){const why=canAct(st,i,t);if(why!=='ok')return{msg:why?why+'.':''};
  if(UNDOABLE.includes(t)){const c=JSON.parse(JSON.stringify(st));delete c.undo;(st.undo=st.undo||[]).push(c)}else st.undo=[];
- st.ap-=cost(st,t);st.rec=st.rec||{};(st.rec[st.week]=st.rec[st.week]||[]).push([t,i]);const sp=SPP(st),a=st.occ[i],k=st.k++,u=hr(st.seed,'a',st.week,i,k),L=st.log[st.week-1];let msg;
+ st.ap-=cost(st,t);st.rec=st.rec||{};(st.rec[st.week]=st.rec[st.week]||[]).push([t,i]);const sp=SPP(st),a=st.occ[i],k=st.k++,u=hr(PS(st),'a',st.week,i,k),L=st.log[st.week-1];let msg;
+ const luck=(p,ok)=>{const W=(st.lu=st.lu||{})[st.week]=st.lu[st.week]||{e:0,g:0,n:0};W.e+=p;W.g+=ok?1:0;W.n++;return ok&&p<.5?` Lucky! It only had a ${Math.round(p*100)}% chance.`:!ok&&p>=.6?` Unlucky: that had a ${Math.round(p*100)}% chance.`:''};
  const miss=()=>{if(a>=0)st.fn=true;if(st.rep.includes(i)&&[i,...LNB[i]].every(j=>st.occ[j]<0))st.fp=true;st.searched.push(i);st.sAt[i]=st.week};
- if(t==='survey'){if(a>=0&&u<pd(st,a,i)){st.mark[i]='found';note(st,i,'surveyed and found it');msg='Found it! A confirmed population.';L.push('🟨')}
-  else{miss();note(st,i,'surveyed, nothing seen');msg='Nothing seen here. That is not proof it is absent.';L.push('⬜')}}
+ if(t==='survey'){const p=a>=0?pd(st,a,i):0;if(a>=0&&u<p){st.mark[i]='found';note(st,i,'surveyed and found it');msg='Found it! A confirmed population.'+luck(p,1);L.push('🟨')}
+  else{if(a>=0)luck(p,0);miss();note(st,i,'surveyed, nothing seen');msg='Nothing seen here. That is not proof it is absent.';L.push('⬜')}}
  else if(t==='dog'){if(a>=0&&u<.9*((st.hide||[]).includes(i)?.5:1)){st.mark[i]='found';note(st,i,'detector dog found it');msg='The dog found it! A confirmed population.';L.push('🟨')}
   else{miss();note(st,i,'detector dog, nothing found');msg='The dog found nothing. Dogs are rarely wrong.';L.push('⬜')}}
  else if(t==='edna'){const area=[i,...LNB[i]],pos=area.some(j=>st.occ[j]>=0)&&u<.85;area.forEach(j=>st.zone[j]={w:st.week,p:pos});
   note(st,i,pos?'eDNA positive in this area':'eDNA negative in this area');msg=pos?'eDNA positive: it is somewhere in this hex or its neighbours.':'eDNA negative: probably nothing in this hex or its neighbours.';L.push(pos?'🧪':'⬜')}
- else if(t==='vol'){let f=0;[i,...LNB[i]].forEach((j,n)=>{const b=st.occ[j];if(b>=0&&hr(st.seed,'v',st.week,j,k,n)<.5*pd(st,b,j)){st.mark[j]='found';note(st,j,'confirmed by volunteers');f++}});
+ else if(t==='vol'){let f=0;[i,...LNB[i]].forEach((j,n)=>{const b=st.occ[j];if(b>=0&&hr(PS(st),'v',st.week,j,k,n)<.5*pd(st,b,j)){st.mark[j]='found';note(st,j,'confirmed by volunteers');f++}});
   st.aware.push({c:i,u:st.week+2});note(st,i,`volunteer campaign, ${f} found`);msg=(f?`Volunteers confirmed ${f} population${f>1?'s':''}.`:'Volunteers saw nothing.')+' Public reports nearby will double for 2 turns.';L.push(f?'🟨':'⬜')}
- else if(t==='ctrl'){st.treated.push(i);if(a>=0&&u<Math.min(.95,sp.ctrl*MD(st,st.week,'ctrl',1))){st.occ[i]=-1;st.mark[i]='';st.removed++;(st.rmW=st.rmW||{})[i]=st.week;st.bonus++;(st.rmv=st.rmv||[]).push(i);note(st,i,'treated, population removed');msg='Removed! The board gives you +1 effort next turn.';L.push('🟩')}
-  else if(a>=0){st.mark[i]='found';note(st,i,'treated, but it survived');msg='It survived treatment.';L.push('🟧')}
+ else if(t==='ctrl'){st.treated.push(i);const p=Math.min(.95,sp.ctrl*MD(st,st.week,'ctrl',1));if(a>=0&&u<p){st.occ[i]=-1;st.mark[i]='';st.removed++;(st.rmW=st.rmW||{})[i]=st.week;st.bonus++;(st.rmv=st.rmv||[]).push(i);note(st,i,'treated, population removed');msg='Removed! The board gives you +1 effort next turn.'+luck(p,1);L.push('🟩')}
+  else if(a>=0){st.mark[i]='found';note(st,i,'treated, but it survived');msg='It survived treatment.'+luck(p,0);L.push('🟧')}
   else{note(st,i,'treated, nothing obvious there');msg='Treated. Nothing obvious was there.';L.push('⬜')}}
  else if(t==='sent'){st.sent.push(i);note(st,i,'sentinel trap installed');msg='Sentinel trap installed. It checks this hex at the start of every turn.';L.push('📷')}
  else if(t==='cp'){st.cp.push(i);note(st,i,'biosecurity checkpoint set up');msg='Checkpoint set up. No jumps into or out of this city and its neighbours.';L.push('🚧')}
@@ -117,12 +121,12 @@ function undo(st){const u=st.undo||[];if(!u.length)return false;const prev=u.pop
 function aiTurn(st){const sp=SPP(st),E=evAt(st,st.week),ev={found:[],removed:[],survived:[],searched:[]};let b=Math.max(2,Math.min(24,5+3*(st.week-1))+2*(E.eff||0)+MD(st,st.week,'ai',0));
  const rep=reports(st,st.week);st.rep=rep;
  const known=st.occ.map((a,i)=>a>=0&&st.mark[i]==='found'?i:-1).filter(i=>i>=0).sort((x,y)=>(st.sites.includes(y)-st.sites.includes(x))||st.occ[y]-st.occ[x]);
- for(const i of known){if(b<2)break;b-=2;st.treated.push(i);if(hr(st.seed,'ai',st.week,i)<sp.ctrl){st.occ[i]=-1;st.mark[i]='';ev.removed.push(i);st.lost=(st.lost||0)+1;note(st,i,'manager removed you')}else{ev.survived.push(i);note(st,i,'survived treatment')}}
+ for(const i of known){if(b<2)break;b-=2;st.treated.push(i);if(hr(PS(st),'ai',st.week,i)<sp.ctrl){st.occ[i]=-1;st.mark[i]='';ev.removed.push(i);st.lost=(st.lost||0)+1;note(st,i,'manager removed you')}else{ev.survived.push(i);note(st,i,'survived treatment')}}
  const cand=[...new Set([...rep,...st.sites,...known.flatMap(i=>LNB[i]),...ev.removed.flatMap(i=>LNB[i])])];
  for(const c of cand){if(b<1)break;b--;ev.searched.push(c);const a=st.occ[c];
-  if(a>=0&&st.mark[c]!=='found'&&hr(st.seed,'as',st.week,c)<pd(st,a)*(st.hide.includes(c)?.25:1)){st.mark[c]='found';ev.found.push(c);note(st,c,'spotted by the manager')}}
+  if(a>=0&&st.mark[c]!=='found'&&hr(PS(st),'as',st.week,c)<pd(st,a)*(st.hide.includes(c)?.25:1)){st.mark[c]='found';ev.found.push(c);note(st,c,'spotted by the manager')}}
  return ev}
-function sentinels(st,t){const ev=[];st.sent.forEach(i=>{const a=st.occ[i];if(a>=0&&st.mark[i]!=='found'&&hr(st.seed,'sn',t,i)<pd(st,a)+.15){st.mark[i]='found';note(st,i,'sentinel trap caught it');ev.push(i)}});return ev}
+function sentinels(st,t){const ev=[];st.sent.forEach(i=>{const a=st.occ[i];if(a>=0&&st.mark[i]!=='found'&&hr(PS(st),'sn',t,i)<pd(st,a)+.15){st.mark[i]='found';note(st,i,'sentinel trap caught it');ev.push(i)}});return ev}
 function endTurn(st){let ev=null;const left=st.ap;st.undo=[];
  if(st.role==='i')ev=aiTurn(st);
  spread(st,st.week,st.treated,st.cp);st.treated=[];st.searched=[];st.hide=[];st.week++;
@@ -140,7 +144,7 @@ function ghostMoves(st,t){((st.ghost.acts||{})[t]||[]).forEach(([a,i],n)=>{const
  if(a==='hide'){if(st.occ[i]>=0)st.hide.push(i);return}if(st.occ[i]>=0)return;
  if(a==='grow'&&LNB[i].some(j=>st.occ[j]>=0)&&u<.15+.65*st.su[i])st.occ[i]=0;
  if(a==='hitch'&&hitchOK(st,i)&&u<.15+.6*st.su[i])st.occ[i]=0})}
-function ghostBase(st){const b={seed:st.seed,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:Array(N).fill(-1),hide:[],ghost:st.ghost};b.occ[st.entry]=1;ghostMoves(b,1);
+function ghostBase(st){const b={seed:st.seed,lk:st.lk,es:st.es,sp:st.sp,su:st.su,sites:st.sites,occ:Array(N).fill(-1),hide:[],ghost:st.ghost};b.occ[st.entry]=1;ghostMoves(b,1);
  for(let w=1;w<=TURNS;w++){spread(b,w,[],[]);b.hide=[];if(w<TURNS)ghostMoves(b,w+1)}return b}
 function newGhost(seed,spi,ei,g){const st=newGame(seed,0,'m',spi,ei);st.kind='ghost';st.ghost=g;st.occ=Array(N).fill(-1);st.occ[st.entry]=1;st.mark=Array(N).fill('');
  ghostMoves(st,1);st.rep=reports(st,1);setBase(st,ghostBase(st));return st}
