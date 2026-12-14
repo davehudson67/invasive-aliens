@@ -156,7 +156,7 @@ const dayLog=t=>todayT(t).flatMap(k=>st.log[k-1]||[]),dayName=t=>{const T=todayT
 // Daily leaderboard. Every weekly player faces the same outbreak, so each day is a fair race.
 // Manager: hexes saved = unchecked spread at this turn minus hexes held now. Invader: hexes taken.
 const dayLuck=t=>{const W={e:0,g:0,n:0};todayT(t).forEach(k=>{const x=st.lu&&st.lu[k];if(x){W.e+=x.e;W.g+=x.g;W.n+=x.n}});if(!W.n)return null;const d=W.g-W.e;
- return{d,txt:d>=.7?`🍀 <b>Lucky day.</b> Your searches and treatments came off ${W.g} times out of ${W.n}; the odds said about ${Math.round(W.e)}.`:d<=-.7?`😬 <b>Unlucky day.</b> Only ${W.g} of ${W.n} searches and treatments came off; the odds said about ${Math.round(W.e)}. It evens out.`:`🎲 Luck was about even: ${W.g} of ${W.n} came off, as the odds said.`,em:d>=.7?'🍀':d<=-.7?'😬':''}};
+ return{d,txt:d>=.7?'🍀 <b>Things went your way today.</b>':d<=-.7?'😬 <b>Not your day.</b> A few things that should have worked didn\'t. That\'s fieldwork: it evens out.':'',em:d>=.7?'🍀':d<=-.7?'😬':''}};
 const dayV=t=>st.role==='m'?(st.bc&&st.bc[t-1]!==undefined?st.bc[t-1]-count(st):null):count(st);
 const DUNIT=()=>st.role==='m'?'hexes saved':'hexes taken',RNAME=r=>r==='m'?'managers':'invaders';
 async function postDay(t){const v=dayV(t);(st.dv=st.dv||{})[t]=v;save();if(!ONLINE||v===null||!WKLY()||st.day!==WEEK)return;
@@ -176,7 +176,7 @@ function dayText(t){const sp=S(),L=dayLog(t),p=pace(t),u=location.protocol==='ht
 function dayCard(t,ev){const L=dayLog(t),n=c=>L.filter(x=>x===c).length,p=pace(t),inv=st.role==='i',ch=st.dl&&st.dl[t];
  const lines=inv?[`You now hold <b>${count(st)}</b> hexes. Established at ${tg(st)[0]} impact, Unstoppable at ${tg(st)[1]}.`,ev?`Overnight the manager searched ${ev.searched.length} hex${ev.searched.length===1?'':'es'}, spotted ${ev.found.length} and removed ${ev.removed.length}.`:'']
   :[`You confirmed <b>${n('🟨')}</b> population${n('🟨')===1?'':'s'} and removed <b>${n('🟩')}</b>.`];
- {const lk=dayLuck(t);if(lk&&!inv)lines.push(lk.txt)}todayT(t).forEach(k=>{const c=st.dl&&st.dl[k];if(c!==undefined)lines.push(`${todayT(t).length>1?DAYS[k-1]+'\'s dilemma':'Your dilemma'}: ${dlAt(st,k).o[c].l.toLowerCase()}.`)});
+ {const lk=dayLuck(t);if(lk&&lk.txt&&!inv)lines.push(lk.txt)}todayT(t).forEach(k=>{const c=st.dl&&st.dl[k];if(c!==undefined)lines.push(`${todayT(t).length>1?DAYS[k-1]+'\'s dilemma':'Your dilemma'}: ${dlAt(st,k).o[c].l.toLowerCase()}.`)});
  open(`<p style="color:var(--mut);margin:0">${KIND()} · ${S().name}</p><h2>${dayName(t)} done</h2><div class="dayrow">${L.join('')||'💤'}</div>${(()=>{const v=st.dv&&st.dv[t];return v===undefined||v===null?'':`<div class="dscore"><b>${v>0&&!inv?'+':''}${v}</b><span>${DUNIT()} so far${inv?'':'<small>compared with doing nothing</small>'}</span></div><div id="drank"><p class="fine">${ONLINE?'Checking how everyone else did…':''}</p></div>`})()}<ul class="brief">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
  ${get('ia-push',{}).on?'':remindBox('d')}<p class="fine">Tomorrow's turn opens in ${nextIn()}. ${t<TURNS?`${TURNS-t} turn${TURNS-t>1?'s':''} to go.`:''}</p>
  <div class="row"><button class="btn p" data-do="copyday" data-t="${t}">Share today</button><button class="btn" data-do="other">Play the ${inv?'manager':'invader'}</button><button class="btn" data-close>OK</button></div>`);

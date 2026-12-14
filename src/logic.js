@@ -99,7 +99,8 @@ function canAct(st,i,t){if(st.done||!MAP.land[i])return'';const o=st.occ[i];
 function act(st,i,t){const why=canAct(st,i,t);if(why!=='ok')return{msg:why?why+'.':''};
  if(UNDOABLE.includes(t)){const c=JSON.parse(JSON.stringify(st));delete c.undo;(st.undo=st.undo||[]).push(c)}else st.undo=[];
  st.ap-=cost(st,t);st.rec=st.rec||{};(st.rec[st.week]=st.rec[st.week]||[]).push([t,i]);const sp=SPP(st),a=st.occ[i],k=st.k++,u=hr(PS(st),'a',st.week,i,k),L=st.log[st.week-1];let msg;
- const luck=(p,ok)=>{const W=(st.lu=st.lu||{})[st.week]=st.lu[st.week]||{e:0,g:0,n:0};W.e+=p;W.g+=ok?1:0;W.n++;return ok&&p<.5?` Lucky! It only had a ${Math.round(p*100)}% chance.`:!ok&&p>=.6?` Unlucky: that had a ${Math.round(p*100)}% chance.`:''};
+ const luck=(p,ok)=>{const W=(st.lu=st.lu||{})[st.week]=st.lu[st.week]||{e:0,g:0,n:0};W.e+=p;W.g+=ok?1:0;W.n++;const GOOD=[' A stroke of luck!',' Luck was on your side.',' Better than you could have hoped.'],BAD=[' Bad luck: it should have worked.',' Not every plan works out in the field.',' Frustrating, but that happens.'];
+ return ok&&p<.5?GOOD[W.n%3]:!ok&&p>=.6?BAD[W.n%3]:''};
  const miss=()=>{if(a>=0)st.fn=true;if(st.rep.includes(i)&&[i,...LNB[i]].every(j=>st.occ[j]<0))st.fp=true;st.searched.push(i);st.sAt[i]=st.week};
  if(t==='survey'){const p=a>=0?pd(st,a,i):0;if(a>=0&&u<p){st.mark[i]='found';note(st,i,'surveyed and found it');msg='Found it! A confirmed population.'+luck(p,1);L.push('🟨')}
   else{if(a>=0)luck(p,0);miss();note(st,i,'surveyed, nothing seen');msg='Nothing seen here. That is not proof it is absent.';L.push('⬜')}}
