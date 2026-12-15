@@ -25,7 +25,7 @@
 <div class="mode" role="group" aria-label="Role"><button id="mM" aria-pressed="true">Manager</button><button id="mI" class="inv" aria-pressed="false">Invader</button><button id="mX" aria-pressed="false" style="padding:0 12px">More</button></div>
 <div class="sp"><svg class="spic" viewBox="-50 -50 100 100" aria-hidden="true"><use id="spUse" href="#sp-hornet"/></svg><div class="nm"><b id="spName">Asian hornet</b><i id="spLatin">Vespa velutina</i></div><button class="tog" id="bHab" aria-pressed="false">Habitat</button><button class="tog" id="bZoom" aria-pressed="false">Zoom</button></div>
 <style>
-.board{flex:1;min-height:200px;position:relative;overflow:hidden;border-radius:16px;background:var(--sea)}
+.app>*{flex:none}.app>.board{flex:1 1 auto}.board{min-height:170px;position:relative;overflow:hidden;border-radius:16px;background:var(--sea)}
 .board>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .board.zoom{overflow:auto;overscroll-behavior:contain}
 .board.zoom>svg{position:static;display:block;width:250%;height:auto}
@@ -48,7 +48,15 @@
 <div class="board" id="board"><svg id="map" role="img" aria-label="Hex map of Europe"></svg></div>
 <div id="acts" class="todays" hidden></div>
 <style>
-.insp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:118px}
+.insp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain}
+.mkey summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:4px;list-style:none}.mkey summary::before{content:'▸ '}.mkey[open] summary::before{content:'▾ '}
+@media (max-height:760px){.tls li{padding:2px 1px 3px}.tls li b{font-size:11px}.tls li span{font-size:9.5px}.app{gap:5px;padding-top:6px}.insp{padding:7px 10px;max-height:24vh}.insp h3{font-size:15px;margin:0}
+ .top h1{font-size:22px}.top .ib{width:38px;height:38px}.mode button{min-height:32px}.sp{padding:3px 4px 3px 8px}.sp .spic{width:34px;height:34px}.sp b{font-size:16px}#spLatin{display:none}.sp .tog{padding:5px 10px}
+ .evb{min-height:0;padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.coach{padding:6px 8px 6px 10px;font-size:13px}.brand{display:none}.board{min-height:150px}.todays{padding-top:3px}}
+@media (max-height:760px){.meta{font-size:12px;gap:2px 8px}.act{min-height:38px;flex-basis:86px;padding:2px 8px}.act b{font-size:13px}.act small{font-size:11px}.hist{font-size:12px}}
+@media (max-width:360px){.st .wk{font-size:15px}.eff{gap:4px;font-size:13px}.ebar{display:none}}
+@media (max-height:760px){.hexopen .insp{max-height:44vh}.hexopen .board{min-height:120px}.hexopen .todays{display:none}}
+@media (max-height:600px){.app{height:auto;min-height:100%}.app>.board{flex:none;height:170px}.hexopen .board{height:130px}.hexopen .insp{max-height:34vh}.hexopen .board{min-height:110px}.top .sub{display:none}.tl{margin:2px 0}.board{min-height:130px}.insp{max-height:20vh}}
 .insp h3{font-size:17px;margin:0 0 2px}
 .insp .meta{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .suit{display:inline-block;width:70px;height:7px;border-radius:4px;background:#2b5a41;overflow:hidden;vertical-align:middle}
@@ -66,7 +74,8 @@
 .keyrow svg{width:17px;height:17px}
 .st{display:flex;align-items:center;gap:10px}
 .wk{font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;white-space:nowrap}
-.eff{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap}
+.eff{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap;min-width:0;overflow:hidden}
+.st{min-width:0}.st .wk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.st .end,.st .undo{flex:none}
 .ebar{flex:1;max-width:120px;height:10px;border-radius:5px;background:#2b5a41;overflow:hidden}
 .ebar i{display:block;height:100%;background:var(--yel);border-radius:5px}
 .end{min-height:46px;border-radius:12px;border:0;background:var(--yel);color:#2a2000;font-weight:800;padding:0 16px;white-space:nowrap}
