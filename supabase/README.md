@@ -63,3 +63,12 @@ select id, status_code, left(content,120) from net._http_response order by id de
 -- How many players finished each day this week, and the spread of scores
 select turn, role, count(*), min(v), round(avg(v),1) avg, max(v) from ia_daily where wk=2 group by 1,2 order by 1,2;
 ```
+
+### Points league (`ia_league`)
+
+`ia_league(wk, turn, role, id, today)` ranks every player with no shared places. `turn` null = whole week, `role` null = both sides added together.
+
+- Per finished turn: 50 for playing, plus 40 x hexes saved + 3 x removals, max 6 (manager) or 10 x hexes taken (invader), plus 9 to 0 for the order players finished in (`first_at`, server clock). The order bonus and removals can only split equal results, never beat a better one.
+- The 40/10 weights come from bot runs: a good invader's daily count is about four times a good manager's hexes saved.
+- Remaining ties go to whoever finished first. It also returns movement since the previous day and who has yet to play today.
+- `ia_day_board` is only kept for old cached copies of the game.
