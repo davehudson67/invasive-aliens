@@ -5,6 +5,8 @@ open('/tmp/rules.js','w').write(geo+'\n'+s+'\n'+open('src/engine.js').read())
 import re,base64
 h=open('../src/head.html').read();spr=h[h.index('<svg width="0"'):h.index('</defs></svg>')+13]
 logo='data:image/png;base64,'+base64.b64encode(open('../assets/onestop_logo.png','rb').read()).decode()
+import sys
+if "rules" in sys.argv:sys.exit()
 p=open('src/page.html').read();js=geo+'\n'+s+'\n'+open('src/engine.js').read()+'\n'+open('src/ui.js').read()
 import math
 HW=44*.643/12;HR=HW/math.sqrt(3);vb=f"{HW*12.5*20:.1f} {(1.5*HR*14+2*HR)*20:.1f}"
