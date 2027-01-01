@@ -15,6 +15,19 @@ const UP={grant:['Regular funding','1 extra budget every day.'],fund:['Emergency
  bio:['Biocontrol research','From 2 days on, entrenched populations stop spreading.'],clean:['Check, clean, dry','Nothing can invade a river hex.'],vol:['Trained volunteers','Your first 2 guards each day are free.'],
  early:['Rapid response','Your first clearance of a new arrival each day is free.'],kit:['Specialist equipment','Clearing an entrenched population costs 2 less.']};
 const IUP={grow:['Breeding boom','1 extra growth every day.'],tough:['Hard to kill','Clearing you costs 1 more.'],ride:['Frequent traveller','Hitch-hiking costs 1 less.'],adapt:['Adaptable','Poor habitat costs no extra growth.'],hardy:['Bumper year','4 extra growth, once.']};
+// One dilemma a day from day 2 (not in duels), the same for everyone that week. e: b/n budget today/tomorrow, rate spread, jump 0 none or 2 certain, c clearing cost, g free guards, x extra damage tonight.
+const DIL=[
+ {t:'A plant shipment',d:'A nursery wants to import a big batch of potted plants from a region where the {sp} is widespread.',o:[['Order inspections','Costs 2 budget. No hitch-hikers tonight.',{b:-2,jump:0}],['Let it through','1 extra budget tomorrow, but a hitch-hiker is certain tonight.',{n:1,jump:2}]]},
+ {t:'Year-end budget',d:'Finance says unspent money must be used now, or carried over at a discount.',o:[['Spend it now','2 extra budget today, 2 less tomorrow.',{b:2,n:-2}],['Carry it over','1 extra budget tomorrow.',{n:1}]]},
+ {t:'Dirty machinery',d:'Road and river crews move between sites without cleaning their machines, and the {sp} could ride along.',o:[['Make cleaning compulsory','Costs 1 budget. It spreads 30% slower tonight.',{b:-1,rate:.7}],['Keep it voluntary','The money saved comes to you: 1 extra budget tomorrow.',{n:1}]]},
+ {t:'Wary landowners',d:'Landowners near the outbreak do not want your teams on their land.',o:[['Hold a public meeting','Costs 1 budget. With their help, clearing costs 1 less today.',{b:-1,c:-1}],['Work around them','1 extra budget today, but clearing costs 1 more.',{b:1,c:1}]]},
+ {t:'A quick fix',d:'A contractor offers blanket spraying. It works fast, but it harms native wildlife too.',o:[['Hire them','Clearing costs 2 less today, but the spray does 4 damage tonight.',{c:-2,x:4}],['Stick to targeted work','No change. Native wildlife thanks you.',{}]]},
+ {t:'A school project',d:'A local school wants its pupils to help look for the {sp}.',o:[['Train them','Costs 1 budget today and brings 2 extra tomorrow.',{b:-1,n:2}],['Not now','No change.',{}]]},
+ {t:'A neighbour asks for help',d:'A neighbouring region wants to borrow your team to tackle another invader.',o:[['Lend the team','2 less budget today, 3 extra tomorrow when they return the favour.',{b:-2,n:3}],['Stay focused','No change.',{}]]},
+ {t:'A viral post',d:'A post claiming the {sp} is everywhere is shared thousands of times.',o:[['Ask for photos in an app','Costs 1 budget. Volunteers turn out: 3 free guards today.',{b:-1,g:3}],['Let it run','Free today, but chasing false alarms costs 1 budget tomorrow.',{n:-1}]]}];
+const dilAt=st=>DIL.map((_,k)=>k).sort((a,b)=>hr(st.seed,'dl',a)-hr(st.seed,'dl',b))[(st.day-2+DIL.length)%DIL.length],needDl=st=>!duel(st)&&!st.done&&!st.offer&&st.day>1&&(st.dl||{})[st.day]===undefined;
+const dlOK=(st,k)=>st.bud+(DIL[dilAt(st)].o[k][2].b||0)>=0,md=(st,k,d)=>st.md&&st.md.d===st.day&&st.md[k]!==undefined?st.md[k]:d;
+function decide(st,k){const e=DIL[dilAt(st)].o[k][2];(st.dl=st.dl||{})[st.day]=k;st.md={d:st.day,...e};st.bud+=e.b||0;st.nap=e.n||0;}
 let COST={guard:1,check:2,net:3,base:3};
 const has=(st,u)=>st.up.some(x=>x.u===u),ihas=(st,u)=>(st.iup||[]).includes(u);
 const nearest1=(lo,la)=>{const[x,y]=toXY(lo,la);return LANDI.reduce((a,b)=>Math.hypot(hx(a)-x,hy(a)-y)<=Math.hypot(hx(b)-x,hy(b)-y)?a:b)};
@@ -36,16 +49,16 @@ function forecast(st){const sp=spOf(st),E=evAt(st,st.day).id,out=[],src=sources(
  const F=j=>{taken.add(j);out.push({j,k:'front',from:src.find(i=>LNB[i].includes(j)),stop:stopped(st,j,'front')})};
  const J=(j,hit)=>{taken.add(j);out.push({j,k:'jump',hit,from:nearOwn(st,j),stop:stopped(st,j,'jump')})};
  if(duel(st)){st.plan.f.forEach(j=>{if(fr.has(j)&&st.S[j]<0)F(j)});const q=st.plan.j;if(q!==null&&st.S[q]<0&&nearOwn(st,q)!==null){const d=decoy(st,q);if(hr(st.seed,'do',st.day)<.5){J(q,true);if(d!==null)J(d,false)}else{if(d!==null)J(d,false);J(q,true)}}return out}
- const rate=(RB+RM*sp.rate)*(E==='heat'?1.5:E==='cold'?.45:1);
+ const rate=(RB+RM*sp.rate)*(E==='heat'?1.5:E==='cold'?.45:1)*md(st,'rate',1),jm=md(st,'jump',1);
  [...fr].sort((a,b)=>a-b).forEach(j=>{if(st.S[j]<0&&hr(st.seed,'f',st.day,j)<rate*suit(sp,j)*(E==='flood'&&MAP.river[j]?2.2:1))F(j)});
- for(let n=0;n<2;n++){if(E==='border'||!(E==='trade'&&n===0||hr(st.seed,'jn',st.day,n)<(.3+1.6*sp.jump)*(has(st,'ban')?.5:1)))continue;
+ for(let n=0;n<2;n++){if(E==='border'||jm===0||!((E==='trade'||jm===2)&&n===0||hr(st.seed,'jn',st.day,n)<(.3+1.6*sp.jump)*(has(st,'ban')?.5:1)))continue;
   const c=LANDI.filter(j=>MAP.city[j]&&st.S[j]<0&&!taken.has(j)&&suit(sp,j)>.25&&nearOwn(st,j)!==null&&hdist(nearOwn(st,j),j)<6).sort((a,b)=>hr(st.seed,'jc',st.day,n,a)-hr(st.seed,'jc',st.day,n,b)).slice(0,2);
   c.forEach((j,k)=>J(j,c.length===1||(hr(st.seed,'jw',st.day,n)<.5)===(k===0)))}
  return out}
 function decoy(st,q){const c=LANDI.filter(j=>j!==q&&MAP.city[j]&&st.S[j]<0&&!st.plan.f.includes(j)&&suit(spOf(st),j)>.15&&hdist(nearOwn(st,j),j)<6).sort((a,b)=>hr(st.seed,'dc',st.day,a)-hr(st.seed,'dc',st.day,b));return c.length?c[0]:null}
 function stopped(st,j,k){return st.guard.includes(j)?'guard':st.heal.includes(j)?'heal':has(st,'clean')&&MAP.river[j]?'clean':k==='jump'&&cover(st,'check',j)?'check':''}
-function cost(st,t,i){if(t==='guard')return has(st,'vol')&&st.used.g<2?0:1;if(t==='base')return COST.base-(has(st,'wide')?1:0);if(t==='net')return COST.net-(has(st,'app')?1:0);if(t==='check')return COST.check;
- const L=st.L[i];if(L===1&&has(st,'early')&&!st.used.e)return 0;return Math.max(1,CL[L]+(spOf(st).ctrl<.35?1:0)+(ihas(st,'tough')?1:0)-(cover(st,'base',i)?BOFF:0)-(L===3&&has(st,'kit')?2:0))}
+function cost(st,t,i){if(t==='guard')return st.used.g<(has(st,'vol')?2:0)+md(st,'g',0)?0:1;if(t==='base')return COST.base-(has(st,'wide')?1:0);if(t==='net')return COST.net-(has(st,'app')?1:0);if(t==='check')return COST.check;
+ const L=st.L[i];if(L===1&&has(st,'early')&&!st.used.e)return 0;return Math.max(1,CL[L]+(spOf(st).ctrl<.35?1:0)+(ihas(st,'tough')?1:0)-(cover(st,'base',i)?BOFF:0)-(L===3&&has(st,'kit')?2:0)+md(st,'c',0))}
 function can(st,t,i){if(st.done)return'Finished';const o=st.S[i];if(t==='clear'){if(o<0)return'Nothing here'}else if(t==='guard'){if(o>=0)return'Already invaded';if(st.guard.includes(i))return'Guarded'}
  else{if(st.built[i])return'Already built';if(t==='check'&&!MAP.city[i])return'Cities only'}
  return cost(st,t,i)>st.bud?'Too expensive':''}
@@ -65,8 +78,8 @@ function night(st){const F=forecast(st),ev={in:[],stop:[],net:[],miss:[],dmg:0},
  const arr=F.filter(f=>{if(f.k==='jump'&&!f.hit)return false;if(f.stop){ev.stop.push(f);return false}return true}).sort((a,b)=>st.sites.includes(b.j)-st.sites.includes(a.j));
  for(const i of LANDI)if(st.S[i]>=0)st.L[i]=Math.min(3,st.L[i]+1);
  arr.forEach(f=>{const n=nets.find(n=>n.n>0&&hdist(n.i,f.j)<NR+.3);if(n){n.n--;ev.net.push(f);return}st.S[f.j]=0;st.L[f.j]=1;ev.in.push(f)});
- ev.dmg=damage(st);st.dmg.push(ev.dmg);st.guard=[];st.used={g:0,e:0};st.plan={f:[],j:null};st.boost=0;
- if(st.day===T)st.done=true;else{st.offer=offers(st);if(duel(st))st.ioffer=Object.keys(IUP).filter(u=>u==='hardy'||!ihas(st,u)).sort((a,b)=>hr(st.seed,'iu',st.day,a)-hr(st.seed,'iu',st.day,b)).slice(0,3);const keep=Math.min(KEEP,st.bud);st.day++;st.bud=BUD+keep+(evAt(st,st.day).b||0)+(has(st,'grant')?1:0)}return ev}
+ ev.dmg=damage(st)+md(st,'x',0);st.dmg.push(ev.dmg);st.guard=[];st.used={g:0,e:0};st.plan={f:[],j:null};st.boost=0;
+ if(st.day===T)st.done=true;else{st.offer=offers(st);if(duel(st))st.ioffer=Object.keys(IUP).filter(u=>u==='hardy'||!ihas(st,u)).sort((a,b)=>hr(st.seed,'iu',st.day,a)-hr(st.seed,'iu',st.day,b)).slice(0,3);const keep=Math.min(KEEP,st.bud);st.day++;st.bud=BUD+keep+(evAt(st,st.day).b||0)+(has(st,'grant')?1:0)+(st.nap||0);st.nap=0}return ev}
 function offers(st){return Object.keys(UP).filter(u=>!has(st,u)&&!(u==='bio'&&st.day>3)&&!(u==='grant'&&st.day>5)&&!(u==='ban'&&duel(st))).sort((a,b)=>hr(st.seed,'up',st.day,a)-hr(st.seed,'up',st.day,b)).slice(0,3)}
 function choose(st,u){if(!(st.offer||[]).includes(u))return;st.up.push({u,d:st.day});st.offer=null;if(u==='fund')st.bud+=5;if(u==='grant')st.bud+=1}
 function ichoose(st,u){if(!(st.ioffer||[]).includes(u))return;if(u==='hardy')st.boost=4;else st.iup.push(u);st.ioffer=null}
@@ -85,3 +98,5 @@ const nxt=s=>{const c=copy(s);night(c);return c.dmg[c.dmg.length-1]+(duel(c)?sou
 const expert=st=>{for(let g=0;g<14;g++){const b=nxt(st);let best=null,bv=.01;acts(st).forEach(a=>{const c=copy(st),k=cost(st,...a);act(c,...a);const v=(b-nxt(c))/Math.max(.4,k);if(v>bv){bv=v;best=a}});if(!best)break;act(st,...best)}};
 const YPD={hornet:1.5,popillia:9,aedes:1,racc:9,harl:1.5,ambrosia:5,balsam:4,knot:8,nzf:6,obama:1},SPEED={hornet:91,popillia:95,aedes:90,racc:95,harl:98,ambrosia:93,balsam:90,knot:85,nzf:73,obama:88},
 PAR={hornet:94,popillia:113,aedes:99,racc:124,harl:120,ambrosia:134,balsam:105,knot:135,nzf:105,obama:119},GOOD={aedes:76};
+// how the computers decide: the affordable option with the lower damage two nights on
+const settle=st=>{if(!needDl(st))return;const v=k=>{if(!dlOK(st,k))return 1e9;const c=copy(st);decide(c,k);for(let n=0;n<2&&!c.done;n++){steady(c);night(c);c.offer=null}return sum0(c.dmg)},a=v(0),b=v(1);decide(st,a<b?0:1)},sum0=a=>a.reduce((x,y)=>x+y,0);

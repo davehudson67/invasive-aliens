@@ -3,7 +3,7 @@ const near=st=>{const s=new Set();LANDI.forEach(i=>{if(st.S[i]>=0){s.add(i);LNB[
 // naive: clears the cheapest first, then guards
 const naive=st=>{for(let g=0;g<20;g++){const c=LANDI.filter(i=>st.S[i]>=0&&!can(st,'clear',i)).sort((a,b)=>cost(st,'clear',a)-cost(st,'clear',b)||a-b);if(c.length){act(st,'clear',c[0]);continue}const f=forecast(st).find(f=>!f.stop&&!can(st,'guard',f.j));if(!f)break;act(st,'guard',f.j)}};
 const greedy=expert;
-const play=(st,f,u)=>{while(!st.done){f(st);night(st);pickUp(st,u)}return total(st)},roll=st=>play(copy(st),steady);
+const DM=process.argv[5]||'best',play=(st,f,u)=>{while(!st.done){if(DM==='best')settle(st);else if(DM==='rand'&&needDl(st)){const k=hr(st.seed,'rk',st.day)<.5?0:1;decide(st,dlOK(st,k)?k:1-k)}f(st);night(st);pickUp(st,u)}return total(st)},roll=st=>play(copy(st),steady);
 function planner(kinds){return{f:st=>{if(st.day<=5){let best=null,bv=roll(st)-2;const spots=near(st);kinds.forEach(t=>spots.forEach(i=>{if(can(st,t,i))return;const c=copy(st);act(c,t,i);const v=roll(c);if(v<bv){bv=v;best=[t,i]}}));if(best)act(st,...best)}greedy(st)},
  u:st=>st.offer.map(u=>{const c=copy(st);choose(c,u);return[roll(c),u]}).sort((a,b)=>a[0]-b[0])[0][1]}}
 const NS=+process.argv[2]||3,mode=process.argv[3]||'m',mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))},ALL={};
