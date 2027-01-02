@@ -59,7 +59,7 @@ Species values follow the evidence document (spread speed, jumps, detection, con
 
 Each turn opens with a dilemma (same for every player that day). Managers then get a 20-second photo check: one public report, showing the real species or its native look-alike (cartoons `lk-*` in `src/head.html`, tips in `LOOK` in `src/species.js`). A right answer confirms the population or clears the report. Ending a weekly turn shows a shareable day card.
 
-Ten species rotate weekly, so each comes back every 10 weeks. Every species has three starting points (real history first, then scenarios), and each return uses the next one, giving 30 different weeks before any repeat. Events and dilemmas are reshuffled every week too.
+Ten species rotate weekly, so each comes back every 10 weeks. Each return uses the species' next starting point: documented first records first (each has a `real` year, checked against sources on 2 Jan 2027), then made-up ones, which both games label "Made-up scenario". There are 35 starting points, 24 of them real. Events and dilemmas are reshuffled every week too.
 
 ## Luck
 

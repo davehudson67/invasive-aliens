@@ -5,7 +5,7 @@ The strategic, Europe-wide version: one real species a week, one turn a day, a d
 - Build: `cd europe && python3 build.py` (writes `index.html`, and the rules alone to `/tmp/rules.js`; `build.py rules` writes only the rules)
 - Rules: `src/engine.js`. Arrows are certain; a hitch-hiker reaches one of two marked cities. Nothing else is random, and everyone in a week plays the same outbreak.
 - Weeks: same calendar and species order as the daily game. Missed days can be caught up until Sunday.
-- Years: every week starts from a documented first record (`entry.real`, plus `MORE` in `src/engine.js`) and its seven days run evenly from that year to the current one. The daily game's invented scenarios are not used here. The game spreads further than the species really has, and says so.
+- Years: a week from a documented first record (`entry.real`) runs evenly from that year to the current one. Once a species' real starts run out, its next week is a made-up scenario, labelled on the story page, the species bar and the result, with plain "Year 1" to "Year 7". The game spreads further than the species really has, and says so.
 - Versus: the invader's plan is what the defender sees as arrows. The invader wins above `PAR` damage. Both browsers replay the same list of turns.
 - Online (project Sentinel Gardens, migrations `hold_the_line_v1`, `hold_the_line_reminders_career`): `hl_daily`, `hl_matches`; functions `hl_post_day`, `hl_board`, `hl_match_*`. Row level security on, no direct access. A day's first result stands. Points are 10 x damage prevented that night, plus 9 to 0 for finishing order, which only splits ties.
 - A defender who reads the network traffic could see which ? city is the bluff. Fine for friends, not for prizes.

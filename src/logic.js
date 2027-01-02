@@ -81,7 +81,7 @@ function setBase(st,b){st.base=count(b);st.bimp=impOf(b);if(b.cs)st.bc=b.cs}
 const NREAL=()=>SPECIES.filter(s=>!s.train).length;
 function newGame(seed,day,role,spi,eii,lk){const si=spi??(day>0?(day*3)%NREAL():Math.floor(hr(seed,'sp')*NREAL())),sp=SPECIES[si];
  const ei=eii??(day>0?Math.floor((day-1)/NREAL())%sp.entry.length:Math.floor(hr(seed,'ent')*sp.entry.length)),en=sp.entry[ei],e=nearLand(en.lon,en.lat),su=Array.from({length:N},(_,i)=>+suitOf(sp,i).toFixed(3));
- const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,lk:(lk||0)>>>0,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[2026])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
+ const st={v:5,role,es:seed,seed:role==='m'?seed:seed+29,lk:(lk||0)>>>0,day,sp:si,ei,entry:e,y0:+((en.real||'').match(/\d{4}/)||[new Date().getFullYear()])[0],su,occ:Array(N).fill(-1),mark:Array(N).fill(''),
   hist:{},rep:[],searched:[],sAt:{},zone:{},treated:[],sent:[],cp:[],aware:[],hide:[],ai:null,week:1,ap:role==='m'?MEFF:3,k:0,bonus:0,log:[[]],fn:false,fp:false,jumps:0,hides:0,removed:0,done:false};
  st.sites=pickSites(st);st.occ[e]=1;
  if(role==='m'){spread(st,-1,[],[]);spread(st,0,[],[]);if(count(st)<2&&LNB[e].length){const j=LNB[e].reduce((b,j)=>su[j]>su[b]?j:b,LNB[e][0]);st.occ[j]=0}

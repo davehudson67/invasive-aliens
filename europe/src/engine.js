@@ -31,14 +31,7 @@ function decide(st,k){const e=DIL[dilAt(st)].o[k][2];(st.dl=st.dl||{})[st.day]=k
 let COST={guard:1,check:2,net:3,base:3};
 const has=(st,u)=>st.up.some(x=>x.u===u),ihas=(st,u)=>(st.iup||[]).includes(u);
 const nearest1=(lo,la)=>{const[x,y]=toXY(lo,la);return LANDI.reduce((a,b)=>Math.hypot(hx(a)-x,hy(a)-y)<=Math.hypot(hx(b)-x,hy(b)-y)?a:b)};
-// Only documented first records are used here: the daily game's invented scenarios are left out.
-const MORE={hornet:[{at:'Tetbury, England',real:'2016',lat:51.64,lon:-2.16,txt:'The first Asian hornets in mainland Britain were confirmed here. Inspectors found and destroyed the nest, which shows what early reporting can do.'}],
- racc:[{at:'Wolfshagen, near Berlin',real:'1945',lat:52.65,lon:13.85,txt:'About 25 raccoons escaped from a fur farm here at the end of the war and founded Germany\'s second big population.'}],
- knot:[{at:'Maesteg, Wales',real:'1886',lat:51.61,lon:-3.66,txt:'Japanese knotweed was found growing wild in Britain here for the first time, more than 30 years after gardeners had started planting it.'}],
- nzf:[{at:'Edinburgh',real:'1965',lat:55.96,lon:-3.21,txt:'The New Zealand flatworm was found at the Royal Botanic Garden, two years after Belfast. It had probably travelled in potted plants.'}],
- ambrosia:[{at:'Brandenburg, Germany',real:'1863',lat:52.4,lon:12.9,txt:'One of Europe\'s first records of wild ragweed comes from here. The seeds are thought to have arrived mixed in with red clover from North America.'}]};
-SPECIES.forEach(s=>{if(!s.train)s.entry=s.entry.filter(e=>e.real).concat(MORE[s.id]||[])});
-// The main population grows from the real entry point; young outposts have just hitch-hiked to cities.
+// The main population grows from the entry point: a documented first record, or a labelled made-up one once those run out; young outposts have just hitch-hiked to cities.
 function start(spi,ei,seed,kind){const sp=SPECIES[spi],en=sp.entry[ei]||sp.entry[0],st={v:1,kind:kind||'week',sp:spi,ei,seed,day:1,bud:BUD,S:Array(N).fill(-1),L:Array(N).fill(0),built:{},guard:[],heal:[],up:[],iup:[],dmg:[],used:{g:0,e:0},done:false};
  const su=i=>suit(sp,i),c=nearest1(en.lon,en.lat);st.S[c]=0;st.L[c]=3;const own=()=>LANDI.filter(i=>st.S[i]>=0);
  for(let m=1;m<MAIN;m++){const fr=[...new Set(own().flatMap(i=>LNB[i]))].filter(j=>st.S[j]<0&&su(j)>.15).sort((a,b)=>su(b)*(.5+hr(seed,'st',b))-su(a)*(.5+hr(seed,'st',a)));if(!fr.length)break;st.S[fr[0]]=0;st.L[fr[0]]=2}
