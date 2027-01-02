@@ -31,8 +31,15 @@ function decide(st,k){const e=DIL[dilAt(st)].o[k][2];(st.dl=st.dl||{})[st.day]=k
 let COST={guard:1,check:2,net:3,base:3};
 const has=(st,u)=>st.up.some(x=>x.u===u),ihas=(st,u)=>(st.iup||[]).includes(u);
 const nearest1=(lo,la)=>{const[x,y]=toXY(lo,la);return LANDI.reduce((a,b)=>Math.hypot(hx(a)-x,hy(a)-y)<=Math.hypot(hx(b)-x,hy(b)-y)?a:b)};
-// The main population grows from the real (or scenario) entry point; young outposts have just hitch-hiked to cities.
-function start(spi,ei,seed,kind){const sp=SPECIES[spi],en=sp.entry[ei],st={v:1,kind:kind||'week',sp:spi,ei,seed,day:1,bud:BUD,S:Array(N).fill(-1),L:Array(N).fill(0),built:{},guard:[],heal:[],up:[],iup:[],dmg:[],used:{g:0,e:0},done:false};
+// Only documented first records are used here: the daily game's invented scenarios are left out.
+const MORE={hornet:[{at:'Tetbury, England',real:'2016',lat:51.64,lon:-2.16,txt:'The first Asian hornets in mainland Britain were confirmed here. Inspectors found and destroyed the nest, which shows what early reporting can do.'}],
+ racc:[{at:'Wolfshagen, near Berlin',real:'1945',lat:52.65,lon:13.85,txt:'About 25 raccoons escaped from a fur farm here at the end of the war and founded Germany\'s second big population.'}],
+ knot:[{at:'Maesteg, Wales',real:'1886',lat:51.61,lon:-3.66,txt:'Japanese knotweed was found growing wild in Britain here for the first time, more than 30 years after gardeners had started planting it.'}],
+ nzf:[{at:'Edinburgh',real:'1965',lat:55.96,lon:-3.21,txt:'The New Zealand flatworm was found at the Royal Botanic Garden, two years after Belfast. It had probably travelled in potted plants.'}],
+ ambrosia:[{at:'Brandenburg, Germany',real:'1863',lat:52.4,lon:12.9,txt:'One of Europe\'s first records of wild ragweed comes from here. The seeds are thought to have arrived mixed in with red clover from North America.'}]};
+SPECIES.forEach(s=>{if(!s.train)s.entry=s.entry.filter(e=>e.real).concat(MORE[s.id]||[])});
+// The main population grows from the real entry point; young outposts have just hitch-hiked to cities.
+function start(spi,ei,seed,kind){const sp=SPECIES[spi],en=sp.entry[ei]||sp.entry[0],st={v:1,kind:kind||'week',sp:spi,ei,seed,day:1,bud:BUD,S:Array(N).fill(-1),L:Array(N).fill(0),built:{},guard:[],heal:[],up:[],iup:[],dmg:[],used:{g:0,e:0},done:false};
  const su=i=>suit(sp,i),c=nearest1(en.lon,en.lat);st.S[c]=0;st.L[c]=3;const own=()=>LANDI.filter(i=>st.S[i]>=0);
  for(let m=1;m<MAIN;m++){const fr=[...new Set(own().flatMap(i=>LNB[i]))].filter(j=>st.S[j]<0&&su(j)>.15).sort((a,b)=>su(b)*(.5+hr(seed,'st',b))-su(a)*(.5+hr(seed,'st',a)));if(!fr.length)break;st.S[fr[0]]=0;st.L[fr[0]]=2}
  const far=LANDI.filter(i=>st.S[i]<0&&su(i)>.3&&own().every(j=>hdist(i,j)>1.9)).sort((a,b)=>(MAP.city[b]?1:0)*.5+su(b)*.5+hr(seed,'ou',b)-(MAP.city[a]?1:0)*.5-su(a)*.5-hr(seed,'ou',a));let n=0;
@@ -96,7 +103,7 @@ const sprawl=st=>{const sp=spOf(st),v=j=>((st.sites.includes(j)?4:1)+.35*LNB[j].
 const acts=st=>{const A=[],F=forecast(st);LANDI.forEach(i=>{if(st.S[i]>=0&&!can(st,'clear',i))A.push(['clear',i])});F.forEach(f=>{if(!f.stop&&!can(st,'guard',f.j))A.push(['guard',f.j])});return A};
 const nxt=s=>{const c=copy(s);night(c);return c.dmg[c.dmg.length-1]+(duel(c)?sources(c).length*.6:forecast(c).filter(f=>!f.stop).reduce((t,f)=>t+(c.sites.includes(f.j)?SW:1)*(f.k==='jump'?.5:1),0))};
 const expert=st=>{for(let g=0;g<14;g++){const b=nxt(st);let best=null,bv=.01;acts(st).forEach(a=>{const c=copy(st),k=cost(st,...a);act(c,...a);const v=(b-nxt(c))/Math.max(.4,k);if(v>bv){bv=v;best=a}});if(!best)break;act(st,...best)}};
-const YPD={hornet:1.5,popillia:9,aedes:1,racc:9,harl:1.5,ambrosia:5,balsam:4,knot:8,nzf:6,obama:1},SPEED={hornet:91,popillia:95,aedes:90,racc:95,harl:98,ambrosia:93,balsam:90,knot:85,nzf:73,obama:88},
-PAR={hornet:94,popillia:113,aedes:99,racc:124,harl:120,ambrosia:134,balsam:105,knot:135,nzf:105,obama:119},GOOD={aedes:76};
+// what the invader must beat in a duel, and a good planner's score
+const PAR={hornet:94,popillia:113,aedes:99,racc:124,harl:120,ambrosia:134,balsam:105,knot:135,nzf:105,obama:119},GOOD={aedes:76};
 // how the computers decide: the affordable option with the lower damage two nights on
 const settle=st=>{if(!needDl(st))return;const v=k=>{if(!dlOK(st,k))return 1e9;const c=copy(st);decide(c,k);for(let n=0;n<2&&!c.done;n++){steady(c);night(c);c.offer=null}return sum0(c.dmg)},a=v(0),b=v(1);decide(st,a<b?0:1)},sum0=a=>a.reduce((x,y)=>x+y,0);

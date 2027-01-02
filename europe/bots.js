@@ -8,7 +8,7 @@ function planner(kinds){return{f:st=>{if(st.day<=5){let best=null,bv=roll(st)-2;
  u:st=>st.offer.map(u=>{const c=copy(st);choose(c,u);return[roll(c),u]}).sort((a,b)=>a[0]-b[0])[0][1]}}
 const NS=+process.argv[2]||3,mode=process.argv[3]||'m',mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))},ALL={};
 const add=(R,n,v)=>{(R[n]=R[n]||[]).push(v);(ALL[n]=ALL[n]||[]).push(v)},fmt=R=>Object.entries(R).map(([n,a])=>`${n} ${mean(a).toFixed(0)}±${sd(a).toFixed(0)}`).join(' | ');
-for(let k=0;k<NREAL();k++){const R0={};for(let n=0;n<NS;n++){const seed=1000+n*7919+k*31,ei=n%3;
+for(let k=0;k<NREAL();k++){const R0={};for(let n=0;n<NS;n++){const seed=1000+n*7919+k*31,ei=n%SPECIES[k].entry.length;
  if(mode==='m'){const bs=unchecked(k,ei,seed),b=bs.reduce((a,x)=>a+x,0),all=planner(['check','net','base']),go=(nm,f,u)=>add(R0,nm,100*(b-play(start(k,ei,seed),f,u))/b);
   add(R0,'base',b);add(R0,'spread',bs[6]);go('rookie',rookie);go('naive',naive);go('steady',steady);go('greedy',greedy,all.u);go('planner',all.f,all.u);if(process.argv[4])for(const t of['check','net','base'])go('only '+t,planner([t]).f,all.u)}
  else for(const[nm,f]of[['v.rookie',rookie],['v.steady',steady],['v.greedy',greedy]]){const s=start(k,ei,seed,'duel');while(!s.done){if(s.ioffer)ichoose(s,s.ioffer[0]);if(s.offer)choose(s,s.offer[0]);sprawl(s);f(s);night(s)}add(R0,nm,total(s))}}

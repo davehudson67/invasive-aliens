@@ -22,10 +22,9 @@ function fresh(kind,sp,ei,seed){const g=start(sp,ei,seed,kind);g.photo={};return
 const loadWeek=()=>{const s=get('htl2-week',null);if(s&&s.v===1&&s.wk===WEEK)return s;const g=fresh('week',...weekSpec(WEEK));g.wk=WEEK;return g};
 function store(){put(isWeek()?'htl2-week':'htl2-alt',st);put('htl2-hist',hist.slice(-10))}
 function enter(g,h=[]){st=g;hist=h;base=unchecked(st.sp,st.ei,st.seed);sel=null;fact='';shut();draw()}
-// ---- years: each game day stands for the time the species really needs to spread that far
-const ent=(g=st)=>spOf(g).entry[g.ei],y0=(g=st)=>+((ent(g).real||'').match(/\d{4}/)||[2026])[0];
-function yearOf(d,g=st){const id=spOf(g).id,n=count(start(g.sp,g.ei,g.seed))-OUT;return Math.round(y0(g)+YPD[id]*(Math.sqrt(n*.866/Math.PI)*262/SPEED[id]+d-1))}
-const perDay=sp=>{const y=YPD[sp.id];return y===1?'a year':y===1.5?'a year and a half':`${y} years`};
+// ---- years: the seven days run from the real first record to today
+const ent=(g=st)=>spOf(g).entry[g.ei]||spOf(g).entry[0],y0=(g=st)=>+ent(g).real.match(/\d{4}/)[0],THIS=new Date(2026,10,30+WEEK*7-1).getFullYear();
+const yearOf=(d,g=st)=>Math.round(y0(g)+(THIS-y0(g))*d/T),perDay=()=>{const y=(THIS-y0())/T;return y<2?`about ${Math.round(y*12)} months`:`about ${Math.round(y)} years`};
 // ---- map picture: the real coastline, painted once
 function paint(){const cv=$('land'),q=2,g=cv.getContext('2d');cv.width=VW*q;cv.height=VH*q;g.scale(q,q);
  const pt=([lo,la])=>{const[x,y]=toXY(lo>=33.5?60:lo,la);return[x*SC,y*SC]},path=P=>{g.beginPath();P.forEach(p=>{p.forEach((c,k)=>{const[x,y]=pt(c);k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()})};
@@ -87,12 +86,12 @@ const open=h=>{$('card').innerHTML=h;$('sheet').hidden=false;$('card').scrollTop
 const logo='<a class="os" href="https://onestop-project.eu/" target="_blank" rel="noopener"><img src="__LOGO__" alt="OneSTOP"></a>';
 // ---- history and science
 const sci=t=>t.replace(/ One turn is [^.]*(\.\d[^.]*)*\./,'').replace(/ The turn length is a game-design choice\./,'').replace(/so treatment (often fails|rarely works) in the game/,'so it costs more to clear in the game').replace('so detection is high','so it can be caught early').replace(', so jumps are common','');
-function history(k=st.sp,cta='shut'){const sp=SPECIES[k],mine=k===st.sp,g=mine?st:null,en=mine?ent():sp.entry.find(e=>e.real)||sp.entry[0],x=SCI[sp.id],G=(GRIIS[sp.id]||'').split(',').filter(Boolean),low=x&&x.c==='Low';
+function history(k=st.sp,cta='shut'){const sp=SPECIES[k],mine=k===st.sp,g=mine?st:null,en=mine?ent():sp.entry.find(e=>e.real)||sp.entry[0],x=SCI[sp.id],G=(GRIIS[sp.id]||'').split(',').filter(Boolean);
  const outs=mine?LANDI.filter(i=>start(st.sp,st.ei,st.seed).L[i]===1).map(i=>NAMES[i].replace('Near ','near ')):[];
  open(`<div class="spc"><svg viewBox="-50 -50 100 100" role="img" aria-label="${sp.name}"><use href="#sp-${sp.id}"/></svg><div><small>${mine&&isWeek()?'This week\'s invader':'Species guide'}</small><h2>${sp.name}</h2><i>${sp.latin}</i></div></div>
- <h3>${en.real?`Real history: ${en.at}, ${en.real}`:`Scenario: ${en.at}`}</h3><p>${en.txt}</p>
- ${mine?`<p>You take over on ${isWeek()?'Monday':'day 1'}, in about <b>${yearOf(1)}</b>. By then it holds ${count(start(st.sp,st.ei,st.seed))} hexes and has hitch-hiked to new places: ${outs.slice(0,-1).join(', ')} and ${outs.slice(-1)}.</p><ol class="yrs"><li class="r"><b>Found</b>${y0()}</li>${DAYS.map((d,n)=>`<li class="${n+1===st.day&&!st.done?'now':''}"><b>${isWeek()?d:n+1}</b>${yearOf(n+1)}</li>`).join('')}</ol>
- <p class="fine">Each day stands for ${perDay(sp)}. ${low?'No reliable spread speed is published for this species, so that is our estimate.':'That is how long it really needs to spread this far.'} The game's map is simplified: each hex is about 260 km across.</p>`:''}
+ <h3>Real history: ${en.at}, ${en.real}</h3><p>${en.txt}</p>
+ ${mine?`<p>You take over on ${isWeek()?'Monday':'day 1'}, in about <b>${yearOf(1)}</b>. In the game it already holds ${count(start(st.sp,st.ei,st.seed))} hexes and has hitch-hiked to new places: ${outs.slice(0,-1).join(', ')} and ${outs.slice(-1)}.</p><ol class="yrs"><li class="r"><b>Found</b>${y0()}</li>${DAYS.map((d,n)=>`<li class="${n+1===st.day&&!st.done?'now':''}"><b>${isWeek()?d:n+1}</b>${yearOf(n+1)}</li>`).join('')}</ol>
+ <p class="fine">Each day stands for ${perDay()}, so ${isWeek()?'Sunday':'day 7'} is today. In the game it spreads further than it really has, and each hex is about 260 km across.</p>`:''}
  <p><b>Native to:</b> ${sp.native}.</p><p><b>How it travels:</b> ${sp.spread}</p><p><b>Why it matters:</b> ${sp.why}</p>
  <div class="idr"><div>${pic('sp-'+sp.id)}<span>${sp.name}</span></div><div>${pic('lk-'+sp.id)}<span>${LOOK[sp.id].n}</span></div></div><p><b>Easy to mix up:</b> ${LOOK[sp.id].tip}</p>
  ${sp.app?`<p><b>Seen ${sp.app==='flat'?'a flatworm':'it'} for real?</b> Reports with a photo help. <a href="${OS}" target="_blank" rel="noopener">OneSTOP</a> builds apps for exactly that.</p>`:''}
@@ -187,7 +186,7 @@ function duelResult(){const sp=spOf(st),D=total(st),P=parOf(),iw=D>P,won=iw===(s
  <div class="chart" role="img" aria-label="Damage each night">${st.dmg.map((v,k)=>`<div><i class="me" style="height:${Math.round(100*v/Math.max(...st.dmg,1))}%"></i><span>${k+1}</span></div>`).join('')}</div><p class="les">${iw?'Hitch-hiking is what makes real invasions so hard to stop: one missed arrival opens a whole new front.':'Early clearing breaks the chain: every population removed on its first day is one that never spreads.'}</p>
  ${go(st.solo?'solo':'versus',st.solo?'Play again':'Another match')}${go('week','This week\'s game','alt')}`)}
 function solo(){const[a,b]=weekSpec(WEEK),g=start(a,b,1+Math.floor(Math.random()*1e9),'duel');Object.assign(g,{solo:1,me:'i',n:0,rec:[]});enter(g);showTurn(true)}
-function practice(){enter(fresh('practice',Math.floor(Math.random()*NREAL()),Math.floor(Math.random()*3),1+Math.floor(Math.random()*1e9)));history(st.sp,'photo')}
+function practice(){const k=Math.floor(Math.random()*NREAL());enter(fresh('practice',k,Math.floor(Math.random()*SPECIES[k].entry.length),1+Math.floor(Math.random()*1e9)));history(st.sp,'photo')}
 function week(){enter(loadWeek());if(st.offer)report(st.day-1);else if(st.done)result();else if(locked())dayDone();else if(st.day===1&&!st.dmg.length&&!hist.length&&st.photo[1]===undefined)history(st.sp,'photo');else morning()}
 // ---- career: honorary ranks, so every game stays fair
 const RANKS=[[0,'Field Surveyor'],[300,'Regional Officer'],[800,'National Coordinator'],[1600,'EU Biosecurity Lead'],[3000,'OneSTOP Fellow']],RXP={'Front held':100,Contained:70,Slowed:40,Overrun:15};
